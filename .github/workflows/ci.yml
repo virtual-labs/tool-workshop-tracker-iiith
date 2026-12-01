@@ -42,9 +42,13 @@ jobs:
         run: docker build -t workshop-tracker:ci .
       - name: Start and probe
         run: |
-          docker run -d --name app -p 3000:3000 workshop-tracker:ci
+          # Placeholder values so NextAuth will start; never real secrets.
+          docker run -d --name app -p 3000:3000 \
+            -e NEXTAUTH_SECRET=ci-only-not-a-real-secret \
+            -e NEXTAUTH_URL=http://localhost:3000 \
+            workshop-tracker:ci
           for i in $(seq 1 30); do
-            curl -fsS http://localhost:3000/ >/dev/null && exit 0
+            curl -fsS http://localhost:3000/signin >/dev/null && exit 0
             sleep 1
           done
           docker logs app

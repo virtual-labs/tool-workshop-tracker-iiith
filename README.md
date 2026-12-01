@@ -10,7 +10,8 @@ Needs Node.js 22 (`nvm use` reads `.nvmrc`).
 
 ```bash
 npm ci
-cp .env.example .env.local   # values arrive in Phase 1
+cp .env.example .env.local   # fill in values; see docs/environment.md
+npm run db:migrate           # creates/updates tables in the database in .env.local
 npm run dev                  # http://localhost:3000
 ```
 
@@ -33,6 +34,10 @@ docker run -p 3000:3000 workshop-tracker
 2. Branch from `main`: `feature/workshop-list`, `fix/login-redirect`, `chore/ci-cache`.
 3. Open a **draft PR** early and write `Closes #N` in the description.
 4. Mark it ready for review when done. It merges after one approval and a green `verify` check.
+
+## Database changes
+
+Add a new numbered file in `db/migrations/` (e.g. `0002_workshops.sql`), never edit one that has already been applied. Run `npm run db:migrate`. See ADR 0003.
 
 ## Styling
 
