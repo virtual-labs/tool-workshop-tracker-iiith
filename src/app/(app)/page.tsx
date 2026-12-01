@@ -4,11 +4,14 @@
  * the workshops list in Phase 2.
  */
 
+import { requireUser } from "@/server/auth";
+
 const checks = [
   { item: "Navy top bar and footer", status: "Completed" },
   { item: "Section card with navy header", status: "Completed" },
-  { item: "Sign in with Google", status: "Scheduled" },
-  { item: "Supabase connection", status: "Scheduled" },
+  { item: "Sign in with Google", status: "Completed" },
+  { item: "Supabase connection", status: "Completed" },
+  { item: "Workshops list", status: "Scheduled" },
 ] as const;
 
 const badge: Record<(typeof checks)[number]["status"], string> = {
@@ -16,7 +19,8 @@ const badge: Record<(typeof checks)[number]["status"], string> = {
   Scheduled: "bg-vl-pink",
 };
 
-export default function Home() {
+export default async function Home() {
+  const user = await requireUser();
   return (
     <>
       <section className="section">
@@ -27,6 +31,7 @@ export default function Home() {
         </div>
         <div className="section-body space-y-4">
           <p className="muted">
+            Signed in as <strong className="text-vl-text">{user.email}</strong> ({user.role}).
             If this page shows a navy header, one saffron button and the grey
             page background, the VLabs theme is loading correctly.
           </p>
