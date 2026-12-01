@@ -1,0 +1,34 @@
+name: Feature
+description: A unit of work from the implementation plan
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What should exist when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements a reviewer can verify on the preview URL.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options: ["Phase 1 — Scaffold", "Phase 2 — Core features", "Phase 3 — Hardening", "Phase 4 — Data migration"]
+    validations:
+      required: true
+  - type: dropdown
+    id: roles
+    attributes:
+      label: Roles affected
+      multiple: true
+      options: ["Admin", "Nodal coordinator", "Neither (infra)"]

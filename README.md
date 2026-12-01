@@ -1,2 +1,39 @@
-# tool-workshop-tracker-iiith
-This repo is used as a testing environment for the Outreach Tracker tool.
+# Workshop Tracker (Virtual Labs, IIIT Hyderabad)
+
+Rebuild of the Virtual Labs Outreach / Workshop Tracker. The previous tool is kept as reference only.
+
+**Stack:** Next.js 16 · TypeScript · Tailwind v4 · Supabase (PostgreSQL) · NextAuth.js (Google) · Resend. Previews and staging on Vercel; production on AWS ECS. Reasons for each choice are in [`docs/decisions/`](docs/decisions/README.md).
+
+## Run it locally
+
+Needs Node.js 22 (`nvm use` reads `.nvmrc`).
+
+```bash
+npm ci
+cp .env.example .env.local   # values arrive in Phase 1
+npm run dev                  # http://localhost:3000
+```
+
+Before pushing, the same checks CI runs:
+
+```bash
+npm run lint && npm run typecheck && npm run build
+```
+
+Container build, as it will run on AWS ECS:
+
+```bash
+docker build -t workshop-tracker .
+docker run -p 3000:3000 workshop-tracker
+```
+
+## Working on a feature
+
+1. Pick an issue from **Backlog** on the project board, assign yourself, move it to **In Progress**.
+2. Branch from `main`: `feature/workshop-list`, `fix/login-redirect`, `chore/ci-cache`.
+3. Open a **draft PR** early and write `Closes #N` in the description.
+4. Mark it ready for review when done. It merges after one approval and a green `verify` check.
+
+## Styling
+
+The shared VLabs theme (`src/styles/vlabs-theme.css`) is loaded by `src/app/globals.css`. Don't edit the theme file; put overrides in `globals.css`. Use `vl-*` Tailwind colours (`bg-vl-navy`, `text-vl-muted`) instead of hex values. Rules: [ADR 0012](docs/decisions/0012-shared-vlabs-theme.md).

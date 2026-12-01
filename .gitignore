@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# build
+build/
+dist/
+*.tsbuildinfo
+
+# testing
+coverage/
+playwright-report/
+test-results/
+
+# env — real values live in Vercel / the secret store, never in git
+.env
+.env.*
+!.env.example
+
+# service-account and other credentials (see audit: "service account secret committed risk")
+secrets/
+*.pem
+*service-account*.json
+
+# logs / OS / editors
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vercel
+.vercel

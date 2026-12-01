@@ -1,0 +1,38 @@
+/*
+ * Load order matters (ADR 0012).
+ *
+ * vlabs-theme.css styles bare elements (button, input, table, a). Tailwind's
+ * Preflight reset styles the same elements. Tailwind v4 puts Preflight in the
+ * `base` cascade layer and utilities in the later `utilities` layer, and a later
+ * layer always wins regardless of selector specificity.
+ *
+ * Importing the theme INTO `base`, after Preflight, gives:
+ *   Preflight  <  VLabs theme  <  Tailwind utilities
+ * so a bare <button> is saffron (Tier 1), and a utility such as `w-full`
+ * on that button still applies.
+ *
+ * Do not edit vlabs-theme.css here; it is the shared file for all VLabs tools.
+ * Tool-specific overrides go in this file, below.
+ */
+@import "tailwindcss";
+@import "../styles/vlabs-theme.css" layer(base);
+
+/* Expose the theme tokens as Tailwind colours: bg-vl-navy, text-vl-muted, … */
+@theme inline {
+  --color-vl-primary: var(--vl-primary);
+  --color-vl-primary-subtle: var(--vl-primary-subtle);
+  --color-vl-secondary: var(--vl-secondary);
+  --color-vl-tertiary: var(--vl-tertiary);
+  --color-vl-navy: var(--vl-navy);
+  --color-vl-page: var(--vl-page);
+  --color-vl-surface: var(--vl-surface);
+  --color-vl-border: var(--vl-border);
+  --color-vl-text: var(--vl-text);
+  --color-vl-muted: var(--vl-text-muted);
+  --color-vl-mint: var(--vl-card-mint);
+  --color-vl-peach: var(--vl-card-peach);
+  --color-vl-pink: var(--vl-card-pink);
+  --font-sans: var(--vl-font);
+}
+
+/* ── Tool-specific rules (Workshop Tracker) go below ──────────── */

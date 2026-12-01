@@ -1,0 +1,8 @@
+# Requests a review automatically. Branch protection needs 1 approval.
+
+# Replace the placeholders with GitHub usernames before the first push.
+
+-                             @shraddha @priya100raman @ravikiran2020
+
+/docs/decisions/ @shraddha
+/src/styles/vlabs-theme.css @shraddha
