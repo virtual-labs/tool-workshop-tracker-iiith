@@ -17,7 +17,7 @@ export default async function UsersPage({
   const me = await requireUser("admin");
   const showRemoved = (await searchParams).removed === "1";
   const [users, institutes] = await Promise.all([listUsers(showRemoved), listInstitutes(false)]);
-  const options = institutes.map((i) => ({ id: i.id, name: i.name }));
+  const options = institutes.map((i) => ({ id: i.id, name: i.ncid ? `${i.name} (${i.ncid})` : i.name }));
   const activeCount = users.filter((u) => !u.removedAt).length;
 
   return (
@@ -45,7 +45,7 @@ export default async function UsersPage({
                 <tr>
                   <th scope="col" className="text-left">User</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Institute</th>
+                  <th scope="col">Nodal centre</th>
                   <th scope="col">Added</th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>

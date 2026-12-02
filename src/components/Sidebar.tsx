@@ -6,13 +6,12 @@ import { useEffect, useRef } from "react";
 
 const main = [
   { href: "/workshops", label: "Workshops" },
-  { href: "/summary", label: "Summary" },
   { href: "/templates", label: "Templates" },
 ];
 
 const admin = [
   { href: "/admin/users", label: "Users" },
-  { href: "/admin/institutes", label: "Institutes" },
+  { href: "/admin/institutes", label: "Nodal centres" },
 ];
 
 /**

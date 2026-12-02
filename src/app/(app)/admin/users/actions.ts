@@ -39,7 +39,7 @@ const fields = z
       .pipe(z.string().regex(/^\d+$/).nullable()),
   })
   .refine((v) => v.role === "admin" || v.instituteId !== null, {
-    message: "Choose the coordinator’s institute.",
+    message: "Choose the coordinator’s nodal centre.",
   });
 
 const newUser = z

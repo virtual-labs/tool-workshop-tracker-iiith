@@ -81,7 +81,7 @@ async function instituteIsActive(sql: postgres.Sql | postgres.TransactionSql, id
 export async function createUser(f: UserFields): Promise<UserResult> {
   const sql = db();
   if (f.instituteId && !(await instituteIsActive(sql, f.instituteId))) {
-    return { ok: false, error: "That institute isn’t available. Refresh the page and try again." };
+    return { ok: false, error: "That nodal centre isn’t available. Refresh the page and try again." };
   }
   try {
     await sql`
@@ -130,7 +130,7 @@ export async function updateUser(
     const problem = await lockAndCheckAdmins(tx, id, actingUserId, losingAdmin);
     if (problem) return { ok: false, error: problem } as const;
     if (f.instituteId && !(await instituteIsActive(tx, f.instituteId))) {
-      return { ok: false, error: "That institute isn’t available." } as const;
+      return { ok: false, error: "That nodal centre isn’t available." } as const;
     }
     await tx`
       update users set name = ${f.name}, role = ${f.role}, institute_id = ${f.instituteId},

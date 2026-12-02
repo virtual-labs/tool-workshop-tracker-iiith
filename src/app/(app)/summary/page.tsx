@@ -1,5 +1,6 @@
-import { ComingSoon } from "@/components/ComingSoon";
-export const metadata = { title: "Summary · Workshop Tracker" };
+import { redirect } from "next/navigation";
+
+/** The summary lives at the top of the Workshops page, as in the old tool. */
 export default function Page() {
-  return <ComingSoon title="Summary" what="Totals by status: Completed, Ongoing and Scheduled." />;
+  redirect("/workshops");
 }
