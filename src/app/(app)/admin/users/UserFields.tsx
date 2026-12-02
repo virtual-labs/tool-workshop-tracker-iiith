@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export interface InstituteOption {
   id: string;
-  name: string;
+  name: string; // shown as "Name (NCID)"
 }
 
 interface Props {
@@ -37,7 +37,7 @@ export function UserFields({ institutes, defaults, idPrefix }: Props) {
       </label>
       <label className="block space-y-1" htmlFor={`${idPrefix}-institute`}>
         <span className="text-sm font-semibold">
-          Institute{role === "admin" ? " (optional)" : ""}
+          Nodal centre{role === "admin" ? " (optional)" : ""}
         </span>
         <select
           id={`${idPrefix}-institute`}
@@ -46,7 +46,7 @@ export function UserFields({ institutes, defaults, idPrefix }: Props) {
           required={role === "coordinator"}
           className="w-full"
         >
-          <option value="">{role === "admin" ? "None" : "Choose an institute…"}</option>
+          <option value="">{role === "admin" ? "None" : "Choose a nodal centre…"}</option>
           {institutes.map((i) => (
             <option key={i.id} value={i.id}>
               {i.name}

@@ -33,7 +33,7 @@ export function AddUserForm({ institutes }: { institutes: InstituteOption[] }) {
       </div>
       {institutes.length === 0 && (
         <p className="muted text-sm">
-          Coordinators need an institute. <Link href="/admin/institutes">Add institutes first</Link>.
+          Coordinators need a nodal centre. <Link href="/admin/institutes">Add nodal centres first</Link>.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-4">

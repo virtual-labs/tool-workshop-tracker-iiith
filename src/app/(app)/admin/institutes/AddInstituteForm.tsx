@@ -9,23 +9,18 @@ export function AddInstituteForm() {
 
   return (
     <form action={action} className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div key={state?.formKey ?? 0} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block flex-1 space-y-1">
-          <span className="text-sm font-semibold">Institute name</span>
-          <input
-            key={state?.formKey ?? 0}
-            name="name"
-            defaultValue={v?.name}
-            required
-            maxLength={200}
-            placeholder="e.g. NIT Silchar"
-            className="w-full"
-            aria-describedby="institute-form-status"
-          />
+          <span className="text-sm font-semibold">Nodal centre name</span>
+          <input name="name" required maxLength={200} defaultValue={v?.name} placeholder="e.g. Anurag University" className="w-full" />
+        </label>
+        <label className="block space-y-1 sm:w-36">
+          <span className="text-sm font-semibold">NCID</span>
+          <input name="ncid" required inputMode="numeric" pattern="\d{1,9}" defaultValue={v?.ncid} placeholder="e.g. 181" className="w-full" />
         </label>
         {/* Tier 1: the single primary action on this screen */}
         <button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add institute"}
+          {pending ? "Adding…" : "Add nodal centre"}
         </button>
       </div>
       <div id="institute-form-status" aria-live="polite">

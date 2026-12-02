@@ -1,9 +1,15 @@
 import "server-only";
 import { db } from "./db";
 
+/*
+ * "Institutes" in code = "Nodal centres" in the UI. Each has an official NCID
+ * (nodal centre ID) that appears on every workshop record.
+ */
+
 export interface InstituteRow {
   id: string;
   name: string;
+  ncid: number | null;
   activeUsers: number;
   createdAt: Date;
   archivedAt: Date | null;
@@ -11,9 +17,9 @@ export interface InstituteRow {
 
 export async function listInstitutes(includeArchived: boolean): Promise<InstituteRow[]> {
   const rows = await db()<
-    { id: string; name: string; active_users: number; created_at: Date; deleted_at: Date | null }[]
+    { id: string; name: string; ncid: number | null; active_users: number; created_at: Date; deleted_at: Date | null }[]
   >`
-    select i.id::text, i.name, i.created_at, i.deleted_at,
+    select i.id::text, i.name, i.ncid, i.created_at, i.deleted_at,
            count(u.id) filter (where u.deleted_at is null)::int as active_users
     from institutes i
     left join users u on u.institute_id = i.id
@@ -24,6 +30,7 @@ export async function listInstitutes(includeArchived: boolean): Promise<Institut
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    ncid: r.ncid,
     activeUsers: r.active_users,
     createdAt: r.created_at,
     archivedAt: r.deleted_at,
@@ -32,30 +39,59 @@ export async function listInstitutes(includeArchived: boolean): Promise<Institut
 
 export type InstituteResult = { ok: true } | { ok: false; error: string };
 
-const isUniqueViolation = (e: unknown) =>
-  typeof e === "object" && e !== null && "code" in e && (e as { code: string }).code === "23505";
+function duplicateMessage(e: unknown, name: string, ncid: number): string | null {
+  if (typeof e !== "object" || e === null || (e as { code?: string }).code !== "23505") return null;
+  const constraint = (e as { constraint_name?: string }).constraint_name ?? "";
+  return constraint.includes("ncid")
+    ? `NCID ${ncid} already belongs to another nodal centre.`
+    : `“${name}” already exists.`;
+}
 
-export async function createInstitute(name: string): Promise<InstituteResult> {
+export async function createInstitute(name: string, ncid: number): Promise<InstituteResult> {
   try {
-    await db()`insert into institutes (name) values (${name})`;
+    await db()`insert into institutes (name, ncid) values (${name}, ${ncid})`;
     return { ok: true };
   } catch (e) {
-    if (isUniqueViolation(e)) return { ok: false, error: `“${name}” already exists.` };
+    const msg = duplicateMessage(e, name, ncid);
+    if (msg) return { ok: false, error: msg };
     throw e;
   }
 }
 
-/** Archive (soft-delete). Refused while active users still belong to it. */
+export async function updateInstitute(id: string, name: string, ncid: number): Promise<InstituteResult> {
+  try {
+    const rows = await db()`
+      update institutes set name = ${name}, ncid = ${ncid}
+      where id = ${id} and deleted_at is null
+      returning id
+    `;
+    return rows.length ? { ok: true } : { ok: false, error: "That nodal centre no longer exists." };
+  } catch (e) {
+    const msg = duplicateMessage(e, name, ncid);
+    if (msg) return { ok: false, error: msg };
+    throw e;
+  }
+}
+
+/** Archive (soft-delete). Refused while active users or workshops still belong to it. */
 export async function archiveInstitute(id: string): Promise<InstituteResult> {
-  const [row] = await db()<{ active_users: number }[]>`
-    select count(*)::int as active_users from users
-    where institute_id = ${id} and deleted_at is null
+  const [row] = await db()<{ active_users: number; active_workshops: number }[]>`
+    select
+      (select count(*) from users where institute_id = ${id} and deleted_at is null)::int as active_users,
+      (select count(*) from workshops where institute_id = ${id} and deleted_at is null)::int as active_workshops
   `;
   if (row.active_users > 0) {
     const n = row.active_users;
     return {
       ok: false,
-      error: `This institute still has ${n} active user${n === 1 ? "" : "s"}. Move or remove them first.`,
+      error: `This nodal centre still has ${n} active user${n === 1 ? "" : "s"}. Move or remove them first.`,
+    };
+  }
+  if (row.active_workshops > 0) {
+    const n = row.active_workshops;
+    return {
+      ok: false,
+      error: `This nodal centre has ${n} workshop record${n === 1 ? "" : "s"}, so it can’t be archived.`,
     };
   }
   await db()`update institutes set deleted_at = now() where id = ${id} and deleted_at is null`;
@@ -67,8 +103,8 @@ export async function restoreInstitute(id: string): Promise<InstituteResult> {
     await db()`update institutes set deleted_at = null where id = ${id}`;
     return { ok: true };
   } catch (e) {
-    if (isUniqueViolation(e)) {
-      return { ok: false, error: "An active institute with the same name already exists." };
+    if (typeof e === "object" && e !== null && (e as { code?: string }).code === "23505") {
+      return { ok: false, error: "An active nodal centre with the same name or NCID already exists." };
     }
     throw e;
   }
