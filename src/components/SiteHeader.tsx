@@ -15,7 +15,7 @@ export function SiteHeader({ user }: Props) {
         <p className="nav-sub">Virtual Labs · IIIT Hyderabad</p>
       </div>
       {user && (
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           <div className="hidden text-right sm:block">
             <div className="text-sm text-white">{user.email}</div>
             <div className="nav-sub">{roleLabel[user.role]}</div>

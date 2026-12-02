@@ -10,5 +10,9 @@ The theme styles bare elements (`button`, `input`, `table`, `a`). Tailwind's Pre
 
 The theme file is copied verbatim; tool-specific overrides go in a separate stylesheet so the shared file can be updated by replacing it.
 
-## Open question
-The UI decisions doc says to preserve the existing **sidebar** navigation, while theme v2.0 formalises a navy **top nav** and footer. These can coexist (top nav for brand and Help/Sign out, sidebar for sections), but the layout should be confirmed before the Phase 2 list page is built.
+## Layout (resolved 2 Dec 2026)
+The UI decisions doc asks to keep the old tool's sidebar; theme v2.0 adds a navy top bar and footer. Both are used:
+- **Navy top bar:** tool name, the signed-in user and role, Sign out (Tier 4 utility button).
+- **Sidebar** (white, navy text): Workshops, Summary, Templates, then an **Admin** section (Users, Institutes) that only admins see. The current page has a pale saffron background and a saffron left border, using the theme's active-navigation colours.
+- **On phones** the sidebar becomes a horizontally scrolling row under the top bar.
+- Hiding links is a convenience only. Admin pages check the role in `app/(app)/admin/layout.tsx`, and every server action checks it again.

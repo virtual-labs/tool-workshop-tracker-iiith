@@ -113,3 +113,12 @@ export async function requireUser(role?: Role) {
   if (role && user.role !== role) redirect("/");
   return user;
 }
+
+/**
+ * For server actions and route handlers: returns the user if they have the
+ * role, otherwise null. Never trust the UI to have hidden a button.
+ */
+export async function userWithRole(role: Role) {
+  const user = await currentUser();
+  return user && user.role === role ? user : null;
+}
