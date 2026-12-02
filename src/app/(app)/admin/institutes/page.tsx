@@ -37,7 +37,7 @@ export default async function InstitutesPage({
           {institutes.length === 0 ? (
             <p className="muted p-5">No institutes yet. Add the first one above.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table>
                 <thead>
                   <tr>

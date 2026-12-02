@@ -10,6 +10,7 @@ Vercel has three environments. For this project, Vercel's **Production** is our 
 | `NEXTAUTH_SECRET` | ✓ | ✓ (same value is fine) | ✓ (any value) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | ✓ | — (Google can't redirect to preview links) | ✓ |
 | `PREVIEW_LOGIN_PASSWORD` | **never** | ✓ shared team passcode | optional |
+| `RESEND_API_KEY` / `EMAIL_FROM` | ✓ once the vlabs.ac.in domain is verified in Resend | — (so previews don't email real people) | optional |
 
 Rules:
 - Previews always use the **staging** database, never production (ADR 0009).
