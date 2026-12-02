@@ -1,6 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { db } from "./db";
+import type { WorkshopInput } from "./workshop-input";
 import type { Role } from "./users";
 
 /*
@@ -24,12 +25,14 @@ export interface WorkshopFilters {
   max: number | null;
   q: string | null;
   centre: string | null; // institute id; admins only
+  showArchived: boolean; // admins only
   sort: SortKey;
   dir: "asc" | "desc";
   page: number;
 }
 
 export interface Viewer {
+  id?: string;
   role: Role;
   instituteId: string | null;
 }
@@ -47,11 +50,13 @@ export interface WorkshopListRow {
   reportLink: string | null;
   attendanceLink: string | null;
   photosLink: string | null;
+  archived: boolean;
 }
 
 export interface WorkshopList {
   rows: WorkshopListRow[];
-  total: number;
+  total: number; // active workshops matching the filters
+  listed: number; // rows in the table (includes archived when shown)
   totalParticipants: number;
   totalUsage: number;
   page: number;
@@ -83,7 +88,7 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
 
   // Coordinators only ever see their own nodal centre's workshops.
   if (viewer.role !== "admin" && !viewer.instituteId) {
-    return { rows: [], total: 0, totalParticipants: 0, totalUsage: 0, page: 1, pages: 1 };
+    return { rows: [], total: 0, listed: 0, totalParticipants: 0, totalUsage: 0, page: 1, pages: 1 };
   }
   const scope = viewer.role === "admin" ? sql`` : sql`and w.institute_id = ${viewer.instituteId}`;
   const centre = viewer.role === "admin" && f.centre ? sql`and w.institute_id = ${f.centre}` : sql``;
@@ -96,22 +101,24 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
     ? sql`and (i.name ilike ${like} or u.email ilike ${like} or i.ncid::text = ${f.q.trim()})`
     : sql``;
 
-  const where = sql`
-    where w.deleted_at is null ${scope} ${centre} ${from} ${to} ${min} ${max} ${search}
-  `;
+  const filters = sql`${scope} ${centre} ${from} ${to} ${min} ${max} ${search}`;
+  // Archived rows can be listed (admins), but never count towards the totals.
+  const showArchived = viewer.role === "admin" && f.showArchived;
+  const where = showArchived ? sql`where true ${filters}` : sql`where w.deleted_at is null ${filters}`;
   const base = sql`
     from workshops w
     join institutes i on i.id = w.institute_id
     join users u on u.id = w.created_by
   `;
 
-  const [totals] = await sql<{ n: number; participants: number; usage: number }[]>`
-    select count(*)::int as n,
-           coalesce(sum(w.participants), 0)::int as participants,
-           coalesce(sum(w.usage_recorded), 0)::int as usage
+  const [totals] = await sql<{ n: number; participants: number; usage: number; listed: number }[]>`
+    select count(*) filter (where w.deleted_at is null)::int as n,
+           coalesce(sum(w.participants) filter (where w.deleted_at is null), 0)::int as participants,
+           coalesce(sum(w.usage_recorded) filter (where w.deleted_at is null), 0)::int as usage,
+           count(*)::int as listed
     ${base} ${where}
   `;
-  const pages = Math.max(1, Math.ceil(totals.n / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(totals.listed / PAGE_SIZE));
   const page = Math.min(Math.max(1, f.page), pages);
   const direction = f.dir === "asc" ? sql`asc` : sql`desc`;
 
@@ -120,14 +127,16 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
       id: string; ncid: number | null; centre: string; email: string; recorded_date: string;
       workshop_date: string; labs_planned: number; usage_recorded: number; participants: number;
       report_link: string | null; attendance_link: string | null; photos_link: string | null;
+      archived: boolean;
     }[]
   >`
     select w.id::text, i.ncid, i.name as centre, u.email,
            w.recorded_date::text, w.workshop_date::text,
            w.labs_planned, w.usage_recorded, w.participants,
-           w.report_link, w.attendance_link, w.photos_link
+           w.report_link, w.attendance_link, w.photos_link,
+           (w.deleted_at is not null) as archived
     ${base} ${where}
-    order by ${sortCol[f.sort]} ${direction} nulls last, w.id desc
+    order by (w.deleted_at is not null), ${sortCol[f.sort]} ${direction} nulls last, w.id desc
     limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}
   `;
 
@@ -145,11 +154,126 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
       reportLink: r.report_link,
       attendanceLink: r.attendance_link,
       photosLink: r.photos_link,
+      archived: r.archived,
     })),
     total: totals.n,
+    listed: totals.listed,
     totalParticipants: totals.participants,
     totalUsage: totals.usage,
     page,
     pages,
   };
+}
+
+// ── Single workshops: read, add, edit, archive, restore ─────────────
+
+export interface WorkshopRecord extends WorkshopInput {
+  id: string;
+  centreName: string;
+  recordedBy: string;
+  archived: boolean;
+}
+
+export type WorkshopResult = { ok: true; id: string } | { ok: false; error: string };
+
+/**
+ * Who may touch which workshop: admins any; coordinators only their own
+ * nodal centre's. Applied inside every query below, not just in the UI.
+ */
+function mayTouch(sql: postgres.Sql | postgres.TransactionSql, viewer: Viewer) {
+  return viewer.role === "admin" ? sql`` : sql`and w.institute_id = ${viewer.instituteId ?? "-1"}`;
+}
+
+export async function getWorkshop(id: string, viewer: Viewer): Promise<WorkshopRecord | null> {
+  const sql = db();
+  const [r] = await sql<
+    {
+      id: string; institute_id: string; centre: string; email: string; workshop_date: string; recorded_date: string;
+      labs_planned: number; usage_recorded: number; participants: number; report_link: string | null;
+      attendance_link: string | null; photos_link: string | null; archived: boolean;
+    }[]
+  >`
+    select w.id::text, w.institute_id::text, i.name as centre, u.email,
+           w.workshop_date::text, w.recorded_date::text, w.labs_planned, w.usage_recorded, w.participants,
+           w.report_link, w.attendance_link, w.photos_link, (w.deleted_at is not null) as archived
+    from workshops w
+    join institutes i on i.id = w.institute_id
+    join users u on u.id = w.created_by
+    where w.id = ${id} ${mayTouch(sql, viewer)}
+  `;
+  if (!r) return null;
+  return {
+    id: r.id, instituteId: r.institute_id, centreName: r.centre, recordedBy: r.email,
+    workshopDate: r.workshop_date, recordedDate: r.recorded_date, labsPlanned: r.labs_planned,
+    usageRecorded: r.usage_recorded, participants: r.participants, reportLink: r.report_link,
+    attendanceLink: r.attendance_link, photosLink: r.photos_link, archived: r.archived,
+  };
+}
+
+/** The centre a viewer may record for: coordinators always their own, whatever the form said. */
+async function allowedCentre(
+  sql: postgres.Sql | postgres.TransactionSql,
+  viewer: Viewer,
+  requested: string,
+): Promise<string | null> {
+  const centre = viewer.role === "admin" ? requested : viewer.instituteId;
+  if (!centre) return null;
+  const [row] = await sql`select 1 from institutes where id = ${centre} and deleted_at is null`;
+  return row ? centre : null;
+}
+
+export async function createWorkshop(input: WorkshopInput, viewer: Viewer & { id: string }): Promise<WorkshopResult> {
+  const sql = db();
+  const centre = await allowedCentre(sql, viewer, input.instituteId);
+  if (!centre) return { ok: false, error: "That nodal centre isn’t available." };
+  const [row] = await sql<{ id: string }[]>`
+    insert into workshops (institute_id, workshop_date, recorded_date, labs_planned, usage_recorded,
+                           participants, report_link, attendance_link, photos_link, created_by, updated_by)
+    values (${centre}, ${input.workshopDate}, ${input.recordedDate}, ${input.labsPlanned}, ${input.usageRecorded},
+            ${input.participants}, ${input.reportLink}, ${input.attendanceLink}, ${input.photosLink},
+            ${viewer.id}, ${viewer.id})
+    returning id::text
+  `;
+  return { ok: true, id: row.id };
+}
+
+export async function updateWorkshop(
+  id: string,
+  input: WorkshopInput,
+  viewer: Viewer & { id: string },
+): Promise<WorkshopResult> {
+  const sql = db();
+  const centre = await allowedCentre(sql, viewer, input.instituteId);
+  if (!centre) return { ok: false, error: "That nodal centre isn’t available." };
+  const rows = await sql`
+    update workshops w set
+      institute_id = ${centre}, workshop_date = ${input.workshopDate}, recorded_date = ${input.recordedDate},
+      labs_planned = ${input.labsPlanned}, usage_recorded = ${input.usageRecorded},
+      participants = ${input.participants}, report_link = ${input.reportLink},
+      attendance_link = ${input.attendanceLink}, photos_link = ${input.photosLink},
+      updated_by = ${viewer.id}, updated_at = now()
+    where w.id = ${id} and w.deleted_at is null ${mayTouch(sql, viewer)}
+    returning w.id
+  `;
+  return rows.length ? { ok: true, id } : { ok: false, error: "This workshop doesn’t exist or you can’t edit it." };
+}
+
+export async function archiveWorkshop(id: string, viewer: Viewer & { id: string }): Promise<WorkshopResult> {
+  const sql = db();
+  const rows = await sql`
+    update workshops w set deleted_at = now(), deleted_by = ${viewer.id}
+    where w.id = ${id} and w.deleted_at is null ${mayTouch(sql, viewer)}
+    returning w.id
+  `;
+  return rows.length ? { ok: true, id } : { ok: false, error: "This workshop doesn’t exist or is already archived." };
+}
+
+/** Admins only (checked by the caller). */
+export async function restoreWorkshop(id: string): Promise<WorkshopResult> {
+  const rows = await db()`
+    update workshops set deleted_at = null, deleted_by = null
+    where id = ${id} and deleted_at is not null
+    returning id
+  `;
+  return rows.length ? { ok: true, id } : { ok: false, error: "This workshop isn’t archived." };
 }

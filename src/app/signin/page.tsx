@@ -10,6 +10,8 @@ const errorText: Record<string, string> = {
     "That account isn’t registered for Workshop Tracker. Ask an admin to add your email, then try again.",
   CredentialsSignin:
     "That email isn’t a registered test user, or the passcode is wrong.",
+  Unavailable:
+    "Sign-in is temporarily unavailable. Please try again in a few minutes.",
 };
 
 export default async function SignInPage({

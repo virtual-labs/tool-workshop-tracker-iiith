@@ -20,8 +20,10 @@ import { findActiveUserByEmail, type Role } from "./users";
  */
 
 function passcodeMatches(given: string): boolean {
-  const expected = Buffer.from(env.previewLoginPassword());
-  const actual = Buffer.from(given);
+  // Trimmed on both sides: a stray space or line break copied along with the
+  // passcode (into Vercel or the form) must not make it fail.
+  const expected = Buffer.from(env.previewLoginPassword().trim());
+  const actual = Buffer.from(given.trim());
   return expected.length > 0 && expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -48,14 +50,23 @@ function providers(): NextAuthOptions["providers"] {
         async authorize(credentials) {
           if (!credentials?.email || !credentials.passcode) return null;
           if (!passcodeMatches(credentials.passcode)) return null;
-          const user = await findActiveUserByEmail(credentials.email);
-          return user ? { id: user.id, email: user.email, name: user.name } : null;
+          try {
+            const user = await findActiveUserByEmail(credentials.email);
+            return user ? { id: user.id, email: user.email, name: user.name } : null;
+          } catch (err) {
+            // The real reason goes to the server log only, never to the address bar.
+            console.error("[auth] preview sign-in: database error", err);
+            throw new Error(UNAVAILABLE);
+          }
         },
       }),
     );
   }
   return list;
 }
+
+/** Error code shown to visitors when the database can't be reached. */
+const UNAVAILABLE = "Unavailable";
 
 export const authOptions: NextAuthOptions = {
   providers: providers(),
@@ -69,11 +80,24 @@ export const authOptions: NextAuthOptions = {
         if (!user.email || verified === false) return false;
       }
       if (!user.email) return false;
-      return (await findActiveUserByEmail(user.email)) !== null;
+      try {
+        return (await findActiveUserByEmail(user.email)) !== null;
+      } catch (err) {
+        console.error("[auth] Google sign-in: database error", err);
+        return `/signin?error=${UNAVAILABLE}`;
+      }
     },
     async jwt({ token }) {
       if (!token.email) return token;
-      const current = await findActiveUserByEmail(token.email);
+      let current;
+      try {
+        current = await findActiveUserByEmail(token.email);
+      } catch (err) {
+        // Database briefly unreachable: keep the session as it was rather than
+        // signing everyone out. Logged so it can be investigated.
+        console.error("[auth] session refresh: database error", err);
+        return token;
+      }
       if (!current) {
         // Removed since signing in: strip identity so the session is treated as signed out.
         return { revoked: true };
