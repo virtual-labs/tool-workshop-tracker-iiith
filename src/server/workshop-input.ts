@@ -49,30 +49,23 @@ const link = (label: string) =>
 export const workshopInput = z
   .object({
     instituteId: z.string().regex(/^\d+$/, "Choose the nodal centre."),
+    mode: z.enum(["online", "onsite"], { message: "Choose whether the workshop was online or onsite." }),
     workshopDate: isoDate("workshop date"),
-    recordedDate: isoDate("recorded date"),
     labsPlanned: whole("Labs planned", LIMITS.labsPlanned),
     usageRecorded: whole("Usage recorded", LIMITS.usageRecorded),
     participants: whole("Participants", LIMITS.participants),
     reportLink: link("report link"),
     attendanceLink: link("attendance link"),
     photosLink: link("photographs link"),
+    letterLink: link("letter link"),
   })
   .superRefine((v, ctx) => {
     const today = todayInIndia();
     if (v.workshopDate > today) {
       ctx.addIssue({ code: "custom", path: ["workshopDate"], message: "The workshop date can’t be in the future." });
     }
-    if (v.recordedDate > today) {
-      ctx.addIssue({ code: "custom", path: ["recordedDate"], message: "The recorded date can’t be in the future." });
-    }
-    if (v.recordedDate < v.workshopDate) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["recordedDate"],
-        message: "The recorded date can’t be before the workshop date.",
-      });
-    }
+    // No recorded-date checks: it is set automatically to the day the
+    // workshop is added (see createWorkshop), so it can't be wrong.
   });
 
 export type WorkshopInput = z.output<typeof workshopInput>;
@@ -81,8 +74,8 @@ export type WorkshopInput = z.output<typeof workshopInput>;
 export type WorkshopFormValues = Record<keyof z.input<typeof workshopInput>, string>;
 
 export const WORKSHOP_FIELDS = [
-  "instituteId", "workshopDate", "recordedDate", "labsPlanned", "usageRecorded",
-  "participants", "reportLink", "attendanceLink", "photosLink",
+  "instituteId", "mode", "workshopDate", "labsPlanned", "usageRecorded",
+  "participants", "reportLink", "attendanceLink", "photosLink", "letterLink",
 ] as const satisfies readonly (keyof WorkshopFormValues)[];
 
 export function readWorkshopForm(form: FormData): WorkshopFormValues {

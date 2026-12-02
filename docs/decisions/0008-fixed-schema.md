@@ -14,20 +14,23 @@ Workshops have a fixed set of typed columns with database constraints. Variation
 | S. No | `workshops.id` | |
 | NCID, Nodal Center | `institute_id` → `institutes.ncid`, `institutes.name` | NCID lives on the nodal centre, not repeated per workshop |
 | Email | `created_by` → `users.email` | Filled in from whoever is signed in |
-| Recorded Date | `recorded_date` | |
+| Recorded Date | `recorded_date` | The date the data was submitted to the tracker: set automatically when a workshop is added, never typed, unchanged by edits |
 | Workshop Date | `workshop_date` | Single date, as before |
 | No. Of Labs Planned | `labs_planned` | Whole number ≥ 0 |
-| Usage Recorded | `usage_recorded` | Whole number ≥ 0 |
+| Usage Recorded | `usage_recorded` | Whole number ≥ 0. One usage = loading both the content and the simulation of a single experiment |
 | Participants | `participants` | Whole number ≥ 0 |
-| Report / Attendance / Event Photographs Drive links | `report_link`, `attendance_link`, `photos_link` | Optional, must start with http(s):// |
-| Templates sheet: Name, Link | `templates.name`, `templates.link` | Documents nodal centres fill in and upload |
+| Report / Attendance / Event Photographs Drive links | `report_link`, `attendance_link`, `photos_link` | Optional, must start with http(s)://. For online workshops "photographs" holds the participants' screenshot |
+| (new) Mode | `mode` (migration 0004) | `online` or `onsite`; required when adding or editing. Empty for records from before it existed |
+| (new) Letter from the head of the college | `letter_link` (migration 0004) | Optional Drive link; required by the Virtual Labs process for both modes |
+| Templates sheet: Name, Link | `templates.name`, `templates.link` | Documents nodal centres fill in and upload. Admins and coordinators add; only admins archive |
+| Feedback Links sheet: Nodal Center, Feedback Link | `institutes.feedback_link` (migration 0003) | One Google Form per nodal centre; admins set it, coordinators see their own |
 
-Not carried over from the first draft: end date, mode, disciplines, and status badges. The old tool didn't use them; add them later by migration if needed.
+Not carried over from the first draft: end date, disciplines, and status badges. (Mode was added back in migration 0004, once the workshop process document showed the two modes need different documents.) The old tool didn't use them; add them later by migration if needed.
 
 Coordinators see, add, edit and archive only their own nodal centre's workshops; this is enforced in the database queries, not just the UI. Only admins can restore archived workshops.
 
 ## Validation rules (`src/server/workshop-input.ts`)
-- Workshop date and recorded date: real dates, not before 2009, not in the future (judged in Indian time), and recorded date on or after the workshop date.
+- Workshop date: a real date, not before 2009, not in the future (judged in Indian time). Recorded date is automatic, so it needs no checks.
 - Labs planned, usage recorded, participants: whole numbers from 0, with sanity ceilings (500, 1 crore, 1 lakh).
 - Drive links: optional; if given, a full `http(s)://` address (blocks `javascript:` and similar).
 - The browser enforces the same limits first; the server always re-checks.

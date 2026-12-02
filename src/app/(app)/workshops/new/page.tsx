@@ -1,5 +1,4 @@
 import { requireUser } from "@/server/auth";
-import { todayInIndia } from "@/server/workshop-input";
 import { createWorkshopAction } from "../actions";
 import { formSetup } from "../formSetup";
 import { WorkshopForm } from "../WorkshopForm";
@@ -23,16 +22,18 @@ export default async function NewWorkshopPage() {
             submitLabel="Add workshop"
             initial={{
               instituteId: setup.fixedCentre?.id ?? "",
+              mode: "",
               workshopDate: "",
-              recordedDate: todayInIndia(),
               labsPlanned: "",
               usageRecorded: "",
               participants: "",
               reportLink: "",
               attendanceLink: "",
               photosLink: "",
+              letterLink: "",
             }}
             {...setup}
+            recordedDate={`Today (${setup.todayLabel})`}
           />
         )}
       </div>

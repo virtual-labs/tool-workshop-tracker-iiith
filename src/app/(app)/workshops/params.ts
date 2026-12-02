@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   DATE_FIELDS,
+  MODES,
   NUM_FIELDS,
   SORTS,
   type WorkshopFilters,
@@ -19,6 +20,7 @@ const schema = z.object({
   max: whole,
   q: z.string().trim().max(100).catch("").transform((s) => s || null),
   centre: z.string().regex(/^\d+$/).catch("").transform((s) => s || null),
+  mode: z.enum(MODES).nullable().catch(null),
   archived: z.string().catch("").transform((s) => s === "1"),
   sort: z.enum(SORTS).catch("workshop"),
   dir: z.enum(["asc", "desc"]).catch("desc"),
@@ -32,7 +34,7 @@ export function parseFilters(raw: RawParams): WorkshopFilters {
     Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : (v ?? "")]),
   );
   const { archived, ...rest } = schema.parse({
-    dateField: "", from: "", to: "", numField: "", min: "", max: "", q: "", centre: "", archived: "",
+    dateField: "", from: "", to: "", numField: "", min: "", max: "", q: "", centre: "", mode: null, archived: "",
     sort: "", dir: "", page: "", ...flat,
   });
   return { ...rest, showArchived: archived };
