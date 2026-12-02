@@ -24,7 +24,15 @@ Workshops have a fixed set of typed columns with database constraints. Variation
 
 Not carried over from the first draft: end date, mode, disciplines, and status badges. The old tool didn't use them; add them later by migration if needed.
 
-Coordinators see and filter only their own nodal centre's workshops; this is enforced in the database query, not just the UI.
+Coordinators see, add, edit and archive only their own nodal centre's workshops; this is enforced in the database queries, not just the UI. Only admins can restore archived workshops.
+
+## Validation rules (`src/server/workshop-input.ts`)
+- Workshop date and recorded date: real dates, not before 2009, not in the future (judged in Indian time), and recorded date on or after the workshop date.
+- Labs planned, usage recorded, participants: whole numbers from 0, with sanity ceilings (500, 1 crore, 1 lakh).
+- Drive links: optional; if given, a full `http(s)://` address (blocks `javascript:` and similar).
+- The browser enforces the same limits first; the server always re-checks.
+- Not enforced in the database itself (only in the app), so that old records being imported in Phase 4 that break a rule can be reviewed instead of blocking the whole import.
+- Filters: a "From" date after "To", or "At least" above "At most", is stopped in the browser and explained on the page if it arrives anyway.
 
 ## Consequences
 Adding a field is a migration plus a form change, reviewed like any other PR. A full export of current Sheet column names is needed before the schema is finalised (audit Q6).

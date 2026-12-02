@@ -41,3 +41,9 @@
 footer {
   margin-top: 0;
 }
+
+/* Fields with a validation error get a red border as well as the message. */
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--vl-error-text);
+}

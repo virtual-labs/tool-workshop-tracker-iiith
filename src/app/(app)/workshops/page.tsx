@@ -3,7 +3,8 @@ import { requireUser } from "@/server/auth";
 import { listInstitutes } from "@/server/institutes";
 import { listWorkshops, PAGE_SIZE } from "@/server/workshops";
 import { FilterForm } from "./FilterForm";
-import { hrefWith, parseFilters, type RawParams } from "./params";
+import { hrefWith, parseFilters, rangeProblems, type RawParams } from "./params";
+import { RestoreWorkshopButton } from "./RestoreWorkshopButton";
 import { SortHeader } from "./SortHeader";
 
 export const metadata = { title: "Workshops · Workshop Tracker" };
@@ -13,6 +14,10 @@ const formatDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00Z`))
 const numFmt = new Intl.NumberFormat("en-IN");
 
 /** A link styled as a Tier 3 button (a <button> inside a link would be invalid HTML). */
+/** The page's one Tier 1 (saffron) action, as a link. */
+const primaryLink =
+  "rounded-md bg-vl-primary px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-[var(--vl-primary-hover)]";
+
 const pagerLink =
   "rounded-md border border-[var(--vl-tertiary-border)] bg-vl-tertiary px-3 py-1.5 text-sm font-semibold text-vl-text no-underline hover:bg-[var(--vl-tertiary-hover)]";
 
@@ -28,15 +33,37 @@ function DriveLink({ href, label }: { href: string | null; label: string }) {
 export default async function WorkshopsPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const user = await requireUser();
   const isAdmin = user.role === "admin";
-  const f = parseFilters(await searchParams);
+  const raw = await searchParams;
+  const f = parseFilters(raw);
+  if (!isAdmin) f.showArchived = false;
+  const problems = rangeProblems(f);
+  const empty = { rows: [], total: 0, listed: 0, totalParticipants: 0, totalUsage: 0, page: 1, pages: 1 };
   const [list, centres] = await Promise.all([
-    listWorkshops(f, { role: user.role, instituteId: user.instituteId }),
+    problems.length ? Promise.resolve(empty) : listWorkshops(f, { role: user.role, instituteId: user.instituteId }),
     isAdmin ? listInstitutes(false) : Promise.resolve([]),
   ]);
   const filtered = Boolean(f.from || f.to || f.min !== null || f.max !== null || f.q || f.centre);
+  const one = (k: string) => (typeof raw[k] === "string" && /^\d+$/.test(raw[k] as string) ? (raw[k] as string) : null);
+  const saved = one("saved");
+  const archivedId = one("archivedId");
 
   return (
     <div className="space-y-6">
+      {saved && (
+        <p className="success" role="status">
+          Workshop {saved} saved.
+        </p>
+      )}
+      {archivedId && (
+        <p id="notice" role="status">
+          Workshop {archivedId} archived.{" "}
+          {isAdmin ? (
+            <Link href="/workshops?archived=1">Show archived workshops</Link>
+          ) : (
+            "Ask an admin if it needs restoring."
+          )}
+        </p>
+      )}
       <section className="section">
         <div className="section-head">
           <h1 className="section-title">Summary{filtered ? " (filtered)" : ""}</h1>
@@ -67,6 +94,11 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
           )}
         </div>
         <div className="section-body">
+          {problems.map((p) => (
+            <p key={p} id="error" role="alert" className="mb-4">
+              {p}
+            </p>
+          ))}
           {/* A GET form: every filtered view has its own shareable address. */}
           <FilterForm className="grid gap-4 lg:grid-cols-3">
             <fieldset className="space-y-2">
@@ -127,10 +159,11 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
               </label>
             </fieldset>
 
+            {f.showArchived && <input type="hidden" name="archived" value="1" />}
             {f.sort !== "workshop" && <input type="hidden" name="sort" value={f.sort} />}
             {f.dir !== "desc" && <input type="hidden" name="dir" value={f.dir} />}
             <div className="lg:col-span-3">
-              {/* Tier 2: "Add workshop" (next update) will be this screen's saffron button */}
+              {/* Tier 2: "Add workshop" is this screen's one saffron button */}
               <button type="submit" className="secondary">
                 Apply filters
               </button>
@@ -144,22 +177,32 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
           <h2 className="section-title">
             Workshops ({numFmt.format(list.total)})
           </h2>
-          {list.pages > 1 && (
-            <span className="text-sm text-white">
-              Page {list.page} of {list.pages}
-            </span>
-          )}
+          <div className="flex items-center gap-4">
+            {isAdmin && (
+              <Link href={hrefWith(f, { showArchived: !f.showArchived, page: 1 })} className="text-sm text-white">
+                {f.showArchived ? "Hide archived" : "Show archived"}
+              </Link>
+            )}
+            <Link href="/workshops/new" className={primaryLink}>
+              Add workshop
+            </Link>
+          </div>
         </div>
         <div className="section-body p-0">
-          {list.total === 0 ? (
+          {problems.length ? (
+            <p className="muted p-5">Fix the filter above to see workshops.</p>
+          ) : list.listed === 0 ? (
             <p className="muted p-5">
-              {filtered ? "No workshops match these filters." : "No workshops recorded yet."}
+              {filtered ? "No workshops match these filters." : "No workshops recorded yet. Use “Add workshop” to record the first one."}
             </p>
           ) : (
             <div className="relative overflow-x-auto">
               <table>
                 <thead>
                   <tr>
+                    <th scope="col">
+                      <span className="sr-only">Actions</span>
+                    </th>
                     <SortHeader f={f} col="id" label="No." />
                     <SortHeader f={f} col="ncid" label="NCID" />
                     <SortHeader f={f} col="centre" label="Nodal centre" left />
@@ -176,8 +219,24 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                 </thead>
                 <tbody>
                   {list.rows.map((w) => (
-                    <tr key={w.id}>
-                      <td>{w.id}</td>
+                    <tr key={w.id} className={w.archived ? "opacity-60" : undefined}>
+                      <td>
+                        {w.archived ? (
+                          isAdmin && <RestoreWorkshopButton id={w.id} />
+                        ) : (
+                          <Link href={`/workshops/${w.id}/edit`} className={pagerLink} aria-label={`Edit workshop ${w.id}`}>
+                            Edit
+                          </Link>
+                        )}
+                      </td>
+                      <td>
+                        {w.id}
+                        {w.archived && (
+                          <span className="ml-1 block rounded-full bg-vl-tertiary px-2 py-0.5 text-[10px] font-semibold">
+                            Archived
+                          </span>
+                        )}
+                      </td>
                       <td>{w.ncid ?? "—"}</td>
                       <td className="min-w-48 text-left">{w.centre}</td>
                       <td className="text-left text-sm">{w.recordedBy}</td>
@@ -203,7 +262,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                 </Link>
               ) : <span />}
               <span className="text-sm text-vl-muted">
-                Showing {(list.page - 1) * PAGE_SIZE + 1}–{Math.min(list.page * PAGE_SIZE, list.total)} of {numFmt.format(list.total)}
+                Showing {(list.page - 1) * PAGE_SIZE + 1}–{Math.min(list.page * PAGE_SIZE, list.listed)} of {numFmt.format(list.listed)}
               </span>
               {list.page < list.pages ? (
                 <Link href={hrefWith(f, { page: list.page + 1 })} className={pagerLink}>
