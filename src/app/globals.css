@@ -36,3 +36,8 @@
 }
 
 /* ── Tool-specific rules (Workshop Tracker) go below ──────────── */
+
+/* The theme's footer margin leaves a grey strip under the sidebar. */
+footer {
+  margin-top: 0;
+}

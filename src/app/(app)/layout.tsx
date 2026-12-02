@@ -1,3 +1,4 @@
+import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { requireUser } from "@/server/auth";
@@ -8,7 +9,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <SiteHeader user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+      <div className="flex flex-1 flex-col md:flex-row">
+        <Sidebar isAdmin={user.role === "admin"} />
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
       <SiteFooter />
     </>
   );
