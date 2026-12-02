@@ -3,7 +3,7 @@ import { requireUser } from "@/server/auth";
 import { getWorkshop } from "@/server/workshops";
 import { updateWorkshopAction } from "../../actions";
 import { ArchiveWorkshopButton } from "../../ArchiveWorkshopButton";
-import { formSetup } from "../../formSetup";
+import { formatIsoDate, formSetup } from "../../formSetup";
 import { WorkshopForm } from "../../WorkshopForm";
 
 export const metadata = { title: "Edit workshop · Workshop Tracker" };
@@ -13,9 +13,11 @@ export default async function EditWorkshopPage({ params }: { params: Promise<{ i
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   // Returns null for workshops of other centres when a coordinator asks.
-  const w = await getWorkshop(id, { role: user.role, instituteId: user.instituteId });
+  const [w, setup] = await Promise.all([
+    getWorkshop(id, { role: user.role, instituteId: user.instituteId }),
+    formSetup(user),
+  ]);
   if (!w || w.archived) notFound();
-  const setup = await formSetup(user);
 
   return (
     <div className="space-y-6">
@@ -30,16 +32,18 @@ export default async function EditWorkshopPage({ params }: { params: Promise<{ i
             submitLabel="Save changes"
             initial={{
               instituteId: w.instituteId,
+              mode: w.mode ?? "",
               workshopDate: w.workshopDate,
-              recordedDate: w.recordedDate,
               labsPlanned: String(w.labsPlanned),
               usageRecorded: String(w.usageRecorded),
               participants: String(w.participants),
               reportLink: w.reportLink ?? "",
               attendanceLink: w.attendanceLink ?? "",
               photosLink: w.photosLink ?? "",
+              letterLink: w.letterLink ?? "",
             }}
             {...setup}
+            recordedDate={formatIsoDate(w.recordedDate)}
             fixedCentre={user.role === "admin" ? null : { id: w.instituteId, label: setup.fixedCentre?.label ?? w.centreName }}
           />
         </div>

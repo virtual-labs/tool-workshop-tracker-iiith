@@ -47,3 +47,12 @@ input[aria-invalid="true"],
 select[aria-invalid="true"] {
   border-color: var(--vl-error-text);
 }
+
+/* The theme styles every <input> as a full-width text box; radio buttons and
+   checkboxes keep their natural size. */
+input[type="radio"],
+input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--vl-primary);
+}

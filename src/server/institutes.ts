@@ -109,3 +109,37 @@ export async function restoreInstitute(id: string): Promise<InstituteResult> {
     throw e;
   }
 }
+
+// ── Feedback form links (one per nodal centre) ─────────────────────
+
+export interface FeedbackRow {
+  id: string;
+  name: string;
+  ncid: number | null;
+  link: string | null;
+}
+
+/** Admins: every active centre (optionally searched). Coordinators: only their own. */
+export async function listFeedbackLinks(
+  viewer: { role: "admin" | "coordinator"; instituteId: string | null },
+  q: string | null,
+): Promise<FeedbackRow[]> {
+  const sql = db();
+  if (viewer.role !== "admin" && !viewer.instituteId) return [];
+  const scope = viewer.role === "admin" ? sql`` : sql`and id = ${viewer.instituteId}`;
+  const like = q ? `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
+  const search = q ? sql`and (name ilike ${like} or ncid::text = ${q})` : sql``;
+  const rows = await sql<{ id: string; name: string; ncid: number | null; feedback_link: string | null }[]>`
+    select id::text, name, ncid, feedback_link from institutes
+    where deleted_at is null ${scope} ${search}
+    order by lower(name)
+  `;
+  return rows.map((r) => ({ id: r.id, name: r.name, ncid: r.ncid, link: r.feedback_link }));
+}
+
+export async function setFeedbackLink(id: string, link: string | null): Promise<boolean> {
+  const rows = await db()`
+    update institutes set feedback_link = ${link} where id = ${id} and deleted_at is null returning id
+  `;
+  return rows.length === 1;
+}

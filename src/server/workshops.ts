@@ -1,7 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { db } from "./db";
-import type { WorkshopInput } from "./workshop-input";
+import { todayInIndia, type WorkshopInput } from "./workshop-input";
 import type { Role } from "./users";
 
 /*
@@ -14,6 +14,8 @@ export type SortKey = (typeof SORTS)[number];
 export const NUM_FIELDS = ["labs", "usage", "participants"] as const;
 export type NumField = (typeof NUM_FIELDS)[number];
 export const DATE_FIELDS = ["workshop", "recorded"] as const;
+export const MODES = ["online", "onsite"] as const;
+export type Mode = (typeof MODES)[number];
 export type DateField = (typeof DATE_FIELDS)[number];
 
 export interface WorkshopFilters {
@@ -25,6 +27,7 @@ export interface WorkshopFilters {
   max: number | null;
   q: string | null;
   centre: string | null; // institute id; admins only
+  mode: Mode | null;
   showArchived: boolean; // admins only
   sort: SortKey;
   dir: "asc" | "desc";
@@ -50,6 +53,8 @@ export interface WorkshopListRow {
   reportLink: string | null;
   attendanceLink: string | null;
   photosLink: string | null;
+  letterLink: string | null;
+  mode: Mode | null; // null: recorded before modes were tracked
   archived: boolean;
 }
 
@@ -92,6 +97,7 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
   }
   const scope = viewer.role === "admin" ? sql`` : sql`and w.institute_id = ${viewer.instituteId}`;
   const centre = viewer.role === "admin" && f.centre ? sql`and w.institute_id = ${f.centre}` : sql``;
+  const mode = f.mode ? sql`and w.mode = ${f.mode}` : sql``;
   const from = f.from ? sql`and ${dateCol} >= ${f.from}` : sql``;
   const to = f.to ? sql`and ${dateCol} <= ${f.to}` : sql``;
   const min = f.min !== null ? sql`and ${numCol[f.numField]} >= ${f.min}` : sql``;
@@ -101,7 +107,7 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
     ? sql`and (i.name ilike ${like} or u.email ilike ${like} or i.ncid::text = ${f.q.trim()})`
     : sql``;
 
-  const filters = sql`${scope} ${centre} ${from} ${to} ${min} ${max} ${search}`;
+  const filters = sql`${scope} ${centre} ${mode} ${from} ${to} ${min} ${max} ${search}`;
   // Archived rows can be listed (admins), but never count towards the totals.
   const showArchived = viewer.role === "admin" && f.showArchived;
   const where = showArchived ? sql`where true ${filters}` : sql`where w.deleted_at is null ${filters}`;
@@ -111,34 +117,41 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
     join users u on u.id = w.created_by
   `;
 
-  const [totals] = await sql<{ n: number; participants: number; usage: number; listed: number }[]>`
-    select count(*) filter (where w.deleted_at is null)::int as n,
-           coalesce(sum(w.participants) filter (where w.deleted_at is null), 0)::int as participants,
-           coalesce(sum(w.usage_recorded) filter (where w.deleted_at is null), 0)::int as usage,
-           count(*)::int as listed
-    ${base} ${where}
-  `;
-  const pages = Math.max(1, Math.ceil(totals.listed / PAGE_SIZE));
-  const page = Math.min(Math.max(1, f.page), pages);
   const direction = f.dir === "asc" ? sql`asc` : sql`desc`;
-
-  const rows = await sql<
+  const pageRows = (page: number) => sql<
     {
       id: string; ncid: number | null; centre: string; email: string; recorded_date: string;
       workshop_date: string; labs_planned: number; usage_recorded: number; participants: number;
       report_link: string | null; attendance_link: string | null; photos_link: string | null;
-      archived: boolean;
+      letter_link: string | null; mode: Mode | null; archived: boolean;
     }[]
   >`
     select w.id::text, i.ncid, i.name as centre, u.email,
            w.recorded_date::text, w.workshop_date::text,
            w.labs_planned, w.usage_recorded, w.participants,
-           w.report_link, w.attendance_link, w.photos_link,
+           w.report_link, w.attendance_link, w.photos_link, w.letter_link, w.mode,
            (w.deleted_at is not null) as archived
     ${base} ${where}
     order by (w.deleted_at is not null), ${sortCol[f.sort]} ${direction} nulls last, w.id desc
     limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}
   `;
+
+  // Totals and the requested page run side by side (one round trip, not two).
+  const requested = Math.max(1, f.page);
+  const [[totals], firstTry] = await Promise.all([
+    sql<{ n: number; participants: number; usage: number; listed: number }[]>`
+      select count(*) filter (where w.deleted_at is null)::int as n,
+             coalesce(sum(w.participants) filter (where w.deleted_at is null), 0)::int as participants,
+             coalesce(sum(w.usage_recorded) filter (where w.deleted_at is null), 0)::int as usage,
+             count(*)::int as listed
+      ${base} ${where}
+    `,
+    pageRows(requested),
+  ]);
+  const pages = Math.max(1, Math.ceil(totals.listed / PAGE_SIZE));
+  const page = Math.min(requested, pages);
+  // Only if the address asked for a page past the end: fetch the last page instead.
+  const rows = page === requested ? firstTry : await pageRows(page);
 
   return {
     rows: rows.map((r) => ({
@@ -154,6 +167,8 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
       reportLink: r.report_link,
       attendanceLink: r.attendance_link,
       photosLink: r.photos_link,
+      letterLink: r.letter_link,
+      mode: r.mode,
       archived: r.archived,
     })),
     total: totals.n,
@@ -167,8 +182,10 @@ export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise
 
 // ── Single workshops: read, add, edit, archive, restore ─────────────
 
-export interface WorkshopRecord extends WorkshopInput {
+export interface WorkshopRecord extends Omit<WorkshopInput, "mode"> {
   id: string;
+  mode: Mode | null; // null for records from before modes were tracked
+  recordedDate: string;
   centreName: string;
   recordedBy: string;
   archived: boolean;
@@ -190,12 +207,14 @@ export async function getWorkshop(id: string, viewer: Viewer): Promise<WorkshopR
     {
       id: string; institute_id: string; centre: string; email: string; workshop_date: string; recorded_date: string;
       labs_planned: number; usage_recorded: number; participants: number; report_link: string | null;
-      attendance_link: string | null; photos_link: string | null; archived: boolean;
+      attendance_link: string | null; photos_link: string | null; letter_link: string | null;
+      mode: Mode | null; archived: boolean;
     }[]
   >`
     select w.id::text, w.institute_id::text, i.name as centre, u.email,
            w.workshop_date::text, w.recorded_date::text, w.labs_planned, w.usage_recorded, w.participants,
-           w.report_link, w.attendance_link, w.photos_link, (w.deleted_at is not null) as archived
+           w.report_link, w.attendance_link, w.photos_link, w.letter_link, w.mode,
+           (w.deleted_at is not null) as archived
     from workshops w
     join institutes i on i.id = w.institute_id
     join users u on u.id = w.created_by
@@ -206,7 +225,8 @@ export async function getWorkshop(id: string, viewer: Viewer): Promise<WorkshopR
     id: r.id, instituteId: r.institute_id, centreName: r.centre, recordedBy: r.email,
     workshopDate: r.workshop_date, recordedDate: r.recorded_date, labsPlanned: r.labs_planned,
     usageRecorded: r.usage_recorded, participants: r.participants, reportLink: r.report_link,
-    attendanceLink: r.attendance_link, photosLink: r.photos_link, archived: r.archived,
+    attendanceLink: r.attendance_link, photosLink: r.photos_link, letterLink: r.letter_link,
+    mode: r.mode, archived: r.archived,
   };
 }
 
@@ -227,11 +247,12 @@ export async function createWorkshop(input: WorkshopInput, viewer: Viewer & { id
   const centre = await allowedCentre(sql, viewer, input.instituteId);
   if (!centre) return { ok: false, error: "That nodal centre isn’t available." };
   const [row] = await sql<{ id: string }[]>`
-    insert into workshops (institute_id, workshop_date, recorded_date, labs_planned, usage_recorded,
-                           participants, report_link, attendance_link, photos_link, created_by, updated_by)
-    values (${centre}, ${input.workshopDate}, ${input.recordedDate}, ${input.labsPlanned}, ${input.usageRecorded},
-            ${input.participants}, ${input.reportLink}, ${input.attendanceLink}, ${input.photosLink},
-            ${viewer.id}, ${viewer.id})
+    insert into workshops (institute_id, mode, workshop_date, recorded_date, labs_planned, usage_recorded,
+                           participants, report_link, attendance_link, photos_link, letter_link,
+                           created_by, updated_by)
+    values (${centre}, ${input.mode}, ${input.workshopDate}, ${todayInIndia()}, ${input.labsPlanned},
+            ${input.usageRecorded}, ${input.participants}, ${input.reportLink}, ${input.attendanceLink},
+            ${input.photosLink}, ${input.letterLink}, ${viewer.id}, ${viewer.id})
     returning id::text
   `;
   return { ok: true, id: row.id };
@@ -247,10 +268,11 @@ export async function updateWorkshop(
   if (!centre) return { ok: false, error: "That nodal centre isn’t available." };
   const rows = await sql`
     update workshops w set
-      institute_id = ${centre}, workshop_date = ${input.workshopDate}, recorded_date = ${input.recordedDate},
+      institute_id = ${centre}, mode = ${input.mode}, workshop_date = ${input.workshopDate},
       labs_planned = ${input.labsPlanned}, usage_recorded = ${input.usageRecorded},
       participants = ${input.participants}, report_link = ${input.reportLink},
       attendance_link = ${input.attendanceLink}, photos_link = ${input.photosLink},
+      letter_link = ${input.letterLink},
       updated_by = ${viewer.id}, updated_at = now()
     where w.id = ${id} and w.deleted_at is null ${mayTouch(sql, viewer)}
     returning w.id

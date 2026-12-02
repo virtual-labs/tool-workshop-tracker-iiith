@@ -4,6 +4,10 @@ import { EARLIEST_DATE, LIMITS, todayInIndia } from "@/server/workshop-input";
 
 type U = { role: "admin" | "coordinator"; instituteId: string | null };
 
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** "2026-11-20" → "20 Nov 2026" */
+export const formatIsoDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00Z`));
+
 /** What the add and edit pages pass to <WorkshopForm>, depending on who is signed in. */
 export async function formSetup(user: U) {
   const centres = (await listInstitutes(false)).map((c) => ({
@@ -15,6 +19,7 @@ export async function formSetup(user: U) {
     centres: user.role === "admin" ? centres : null,
     fixedCentre,
     today: todayInIndia(),
+    todayLabel: formatIsoDate(todayInIndia()),
     earliest: EARLIEST_DATE,
     limits: LIMITS,
   };

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { headerButton } from "./headerButton";
 import { SignOutButton } from "./SignOutButton";
 
 interface Props {
@@ -14,15 +16,19 @@ export function SiteHeader({ user }: Props) {
         <div className="nav-title">Workshop Tracker</div>
         <p className="nav-sub">Virtual Labs · IIIT Hyderabad</p>
       </div>
-      {user && (
-        <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-3">
+        {user && (
           <div className="hidden text-right sm:block">
             <div className="text-sm text-white">{user.email}</div>
             <div className="nav-sub">{roleLabel[user.role]}</div>
           </div>
-          <SignOutButton />
-        </div>
-      )}
+        )}
+        {/* Tier 4 utility (ghost) style, as a link */}
+        <Link href="/help" className={headerButton}>
+          Help
+        </Link>
+        {user && <SignOutButton />}
+      </div>
     </header>
   );
 }

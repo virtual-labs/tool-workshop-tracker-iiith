@@ -42,7 +42,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
     problems.length ? Promise.resolve(empty) : listWorkshops(f, { role: user.role, instituteId: user.instituteId }),
     isAdmin ? listInstitutes(false) : Promise.resolve([]),
   ]);
-  const filtered = Boolean(f.from || f.to || f.min !== null || f.max !== null || f.q || f.centre);
+  const filtered = Boolean(f.from || f.to || f.min !== null || f.max !== null || f.q || f.centre || f.mode);
   const one = (k: string) => (typeof raw[k] === "string" && /^\d+$/.test(raw[k] as string) ? (raw[k] as string) : null);
   const saved = one("saved");
   const archivedId = one("archivedId");
@@ -140,6 +140,11 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
 
             <fieldset className="space-y-2">
               <legend className="text-sm font-semibold">Search</legend>
+              <select name="mode" defaultValue={f.mode ?? ""} aria-label="Mode" className="w-full">
+                <option value="">Online and onsite</option>
+                <option value="online">Online only</option>
+                <option value="onsite">Onsite only</option>
+              </select>
               {isAdmin && (
                 <select name="centre" defaultValue={f.centre ?? ""} aria-label="Nodal centre" className="w-full">
                   <option value="">All nodal centres</option>
@@ -205,6 +210,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                     </th>
                     <SortHeader f={f} col="id" label="No." />
                     <SortHeader f={f} col="ncid" label="NCID" />
+                    <th scope="col">Mode</th>
                     <SortHeader f={f} col="centre" label="Nodal centre" left />
                     <SortHeader f={f} col="email" label="Recorded by" left />
                     <SortHeader f={f} col="workshop" label="Workshop date" />
@@ -215,6 +221,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                     <th scope="col">Report</th>
                     <th scope="col">Attendance</th>
                     <th scope="col">Photos</th>
+                    <th scope="col">Letter</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -238,6 +245,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                         )}
                       </td>
                       <td>{w.ncid ?? "—"}</td>
+                      <td>{w.mode ? (w.mode === "online" ? "Online" : "Onsite") : <span className="text-vl-muted">—</span>}</td>
                       <td className="min-w-48 text-left">{w.centre}</td>
                       <td className="text-left text-sm">{w.recordedBy}</td>
                       <td className="whitespace-nowrap">{formatDate(w.workshopDate)}</td>
@@ -247,7 +255,8 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                       <td>{numFmt.format(w.participants)}</td>
                       <td><DriveLink href={w.reportLink} label={`Report for workshop ${w.id}`} /></td>
                       <td><DriveLink href={w.attendanceLink} label={`Attendance for workshop ${w.id}`} /></td>
-                      <td><DriveLink href={w.photosLink} label={`Photographs for workshop ${w.id}`} /></td>
+                      <td><DriveLink href={w.photosLink} label={`Photographs or screenshot for workshop ${w.id}`} /></td>
+                      <td><DriveLink href={w.letterLink} label={`Head-of-college letter for workshop ${w.id}`} /></td>
                     </tr>
                   ))}
                 </tbody>

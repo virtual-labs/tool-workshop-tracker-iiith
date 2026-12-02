@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 const main = [
   { href: "/workshops", label: "Workshops" },
   { href: "/templates", label: "Templates" },
+  { href: "/feedback", label: "Feedback links" },
 ];
 
 const admin = [

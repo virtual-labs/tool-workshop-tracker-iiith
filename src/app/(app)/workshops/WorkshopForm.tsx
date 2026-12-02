@@ -16,6 +16,8 @@ interface Props {
   fixedCentre: { id: string; label: string } | null;
   today: string;
   earliest: string;
+  /** Shown read-only, already formatted. New workshops: today. */
+  recordedDate: string;
   limits: { labsPlanned: number; usageRecorded: number; participants: number };
 }
 
@@ -54,11 +56,12 @@ function Fields({
   fixedCentre,
   today,
   earliest,
+  recordedDate,
   limits,
 }: Props & { values: WorkshopFormValues; errors: Partial<Record<keyof WorkshopFormValues, string>> }) {
-  // Kept in state so the recorded date's earliest allowed day follows the workshop date.
-  const [workshopDate, setWorkshopDate] = useState(values.workshopDate);
-
+  // The document labels depend on the mode, so it is tracked as the user picks.
+  const [mode, setMode] = useState(values.mode);
+  const docs = DOCUMENTS[mode === "online" || mode === "onsite" ? mode : "unknown"];
   const field = (name: keyof WorkshopFormValues) => ({
     name,
     id: `f-${name}`,
@@ -91,6 +94,44 @@ function Fields({
           )}
           <FieldNote name="instituteId" errors={errors} />
         </div>
+        <fieldset
+          className="space-y-1"
+          aria-invalid={errors.mode ? true : undefined}
+          aria-describedby={errors.mode ? "e-mode" : "h-mode"}
+        >
+          <legend className={label}>Mode</legend>
+          <div className="flex flex-wrap gap-3">
+            {(
+              [
+                ["online", "Online", "Zoom, Webex, Google Meet…"],
+                ["onsite", "Onsite", "At the college, in a lab"],
+              ] as const
+            ).map(([value, text, sub]) => (
+              <label
+                key={value}
+                className={
+                  "flex cursor-pointer items-start gap-2 rounded-md border px-4 py-2 " +
+                  (mode === value ? "border-vl-primary bg-vl-primary-subtle" : "border-vl-border bg-vl-surface")
+                }
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  value={value}
+                  required
+                  defaultChecked={values.mode === value}
+                  onChange={() => setMode(value)}
+                  className="mt-1 w-auto"
+                />
+                <span>
+                  <span className="block font-semibold">{text}</span>
+                  <span className="block text-xs text-vl-muted">{sub}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <FieldNote name="mode" errors={errors} hint="The documents to collect differ for online and onsite workshops." />
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label htmlFor="f-workshopDate" className={label}>Workshop date</label>
@@ -101,23 +142,14 @@ function Fields({
               min={earliest}
               max={today}
               defaultValue={values.workshopDate}
-              onChange={(e) => setWorkshopDate(e.target.value)}
               className="w-full"
             />
             <FieldNote name="workshopDate" errors={errors} hint="The day the workshop took place." />
           </div>
           <div className="space-y-1">
-            <label htmlFor="f-recordedDate" className={label}>Recorded date</label>
-            <input
-              {...field("recordedDate")}
-              type="date"
-              required
-              min={workshopDate || earliest}
-              max={today}
-              defaultValue={values.recordedDate}
-              className="w-full"
-            />
-            <FieldNote name="recordedDate" errors={errors} hint="On or after the workshop date, and not in the future." />
+            <p className={label}>Recorded date</p>
+            <p className="rounded-md border border-vl-border bg-vl-page px-3 py-2">{recordedDate}</p>
+            <p className="text-xs text-vl-muted">Filled in automatically: the day this workshop was added.</p>
           </div>
         </div>
       </fieldset>
@@ -152,16 +184,12 @@ function Fields({
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-vl-muted">Drive links (optional)</legend>
-        {(
-          [
-            ["reportLink", "Report"],
-            ["attendanceLink", "Attendance"],
-            ["photosLink", "Event / group photographs"],
-          ] as const
-        ).map(([name, text]) => (
+        <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-vl-muted">
+          Documents: Google Drive links (optional now, add them when ready)
+        </legend>
+        {(["attendanceLink", "photosLink", "letterLink", "reportLink"] as const).map((name) => (
           <div key={name} className="space-y-1">
-            <label htmlFor={`f-${name}`} className={label}>{text}</label>
+            <label htmlFor={`f-${name}`} className={label}>{docs[name][0]}</label>
             <input
               {...field(name)}
               type="url"
@@ -171,7 +199,7 @@ function Fields({
               defaultValue={values[name]}
               className="w-full"
             />
-            <FieldNote name={name} errors={errors} hint="Paste the full sharing link, starting with https://" />
+            <FieldNote name={name} errors={errors} hint={docs[name][1]} />
           </div>
         ))}
       </fieldset>
@@ -202,3 +230,25 @@ function FieldNote({
     </p>
   ) : null;
 }
+
+/** Document labels and hints for each mode (from the Virtual Labs workshop requirements). */
+const DOCUMENTS = {
+  online: {
+    attendanceLink: ["Attendance export", "The attendance report from the meeting tool (Zoom, Webex, Google Meet…)."],
+    photosLink: ["Screenshot of participants", "A screenshot of the participants taken in the meeting tool."],
+    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
+    reportLink: ["Workshop report", "The completed workshop report template."],
+  },
+  onsite: {
+    attendanceLink: ["Signed attendance sheets", "Attendance sheets signed by each participant."],
+    photosLink: ["Photographs of each session", "Photographs from every workshop session."],
+    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
+    reportLink: ["Workshop report", "The completed workshop report template."],
+  },
+  unknown: {
+    attendanceLink: ["Attendance", "Choose the mode above to see exactly what to upload."],
+    photosLink: ["Photographs / screenshot", "Choose the mode above to see exactly what to upload."],
+    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
+    reportLink: ["Workshop report", "The completed workshop report template."],
+  },
+} as const;

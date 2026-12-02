@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { env, isGoogleConfigured, isPreviewLoginEnabled } from "./env";
 import { findActiveUserByEmail, type Role } from "./users";
 
@@ -124,11 +125,16 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-/** The signed-in user, or null. Use in server components and route handlers. */
-export async function currentUser() {
+/**
+ * The signed-in user, or null. Use in server components and route handlers.
+ *
+ * Wrapped in React's cache(): the layout and the page both ask who is signed
+ * in, and this makes that one database lookup per page load instead of two.
+ */
+export const currentUser = cache(async () => {
   const session = await getServerSession(authOptions);
   return session?.user ?? null;
-}
+});
 
 /** For pages: sends visitors who aren't signed in (or lack the role) away. */
 export async function requireUser(role?: Role) {
