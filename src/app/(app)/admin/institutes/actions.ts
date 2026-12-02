@@ -5,7 +5,8 @@ import { z } from "zod";
 import { userWithRole } from "@/server/auth";
 import { archiveInstitute, createInstitute, restoreInstitute } from "@/server/institutes";
 
-export type FormState = { ok: boolean; message: string } | null;
+/** See users/actions.ts: `values` refills the form after an error. */
+export type FormState = { ok: boolean; message: string; formKey?: number; values?: { name: string } } | null;
 
 const nameSchema = z
   .string()
@@ -21,15 +22,17 @@ const idSchema = z.string().regex(/^\d+$/);
 
 const NOT_ALLOWED: FormState = { ok: false, message: "Only admins can manage institutes." };
 
-export async function addInstituteAction(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!(await userWithRole("admin"))) return NOT_ALLOWED;
-  const parsed = nameSchema.safeParse(form.get("name") ?? "");
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+export async function addInstituteAction(prev: FormState, form: FormData): Promise<FormState> {
+  const formKey = (prev?.formKey ?? 0) + 1;
+  const values = { name: String(form.get("name") ?? "") };
+  if (!(await userWithRole("admin"))) return { ...NOT_ALLOWED!, formKey, values };
+  const parsed = nameSchema.safeParse(values.name);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message, formKey, values };
 
   const result = await createInstitute(parsed.data);
-  if (!result.ok) return { ok: false, message: result.error };
+  if (!result.ok) return { ok: false, message: result.error, formKey, values };
   revalidatePath("/admin/institutes");
-  return { ok: true, message: `Added “${parsed.data}”.` };
+  return { ok: true, message: `Added “${parsed.data}”.`, formKey };
 }
 
 export async function archiveInstituteAction(id: string): Promise<FormState> {
