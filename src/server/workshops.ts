@@ -57,7 +57,7 @@ export interface WorkshopListRow {
   recordedBy: string;
   recordedDate: string | null;
   workshopDate: string;
-  labsPlanned: number;
+  labsPlanned: number | null;
   usageRecorded: number | null;
   participants: number | null;
   attendanceLink: string | null;
@@ -141,7 +141,7 @@ function orderBy(sql: Sql, f: WorkshopFilters) {
 
 type RowRecord = {
   id: string; status: Status; ncid: number | null; centre: string; email: string; recorded_date: string | null;
-  workshop_date: string; labs_planned: number; usage_recorded: number | null; participants: number | null;
+  workshop_date: string; labs_planned: number | null; usage_recorded: number | null; participants: number | null;
   attendance_link: string | null; photos_link: string | null; letter_link: string | null; report_link: string | null;
   mode: Mode | null; archived: boolean;
 };
@@ -227,7 +227,7 @@ export interface WorkshopRecord {
   mode: Mode | null;
   workshopDate: string;
   recordedDate: string | null;
-  labsPlanned: number;
+  labsPlanned: number | null;
   usageRecorded: number | null;
   participants: number | null;
   reportLink: string | null;

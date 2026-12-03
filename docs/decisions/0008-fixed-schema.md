@@ -35,7 +35,7 @@ A workshop can be planned before it happens. Status is derived, never stored:
 - **Results due**: no results yet, date has passed
 - **Completed**: results recorded
 
-The database enforces that results are all-or-nothing: recorded date, usage and participants are either all filled in or all empty. Totals (participants, usage) count completed workshops only. A completed workshop can't be turned back into a plan. Plans can be up to two years ahead; results only for dates that have passed. Cancelled plans are archived.
+The database enforces that results are all-or-nothing: recorded date, usage and participants are either all filled in or all empty. Totals (participants, usage) count completed workshops only. A completed workshop can't be turned back into a plan. Labs planned is optional for a plan and required once results are recorded (migration 0006). Plans can be up to two years ahead; results only for dates that have passed. Cancelled plans are archived.
 
 ## Validation rules (`src/server/workshop-input.ts`)
 - Workshop date: a real date, not before 2009, not in the future (judged in Indian time). Recorded date is automatic, so it needs no checks.

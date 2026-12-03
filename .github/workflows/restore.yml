@@ -10,7 +10,7 @@ on:
         description: "Run ID of the backup to restore (the number at the end of that run's web address)"
         required: true
       confirm:
-        description: "Type RESTORE to confirm"
+        description: 'Type RESTORE to confirm'
         required: true
 
 permissions:

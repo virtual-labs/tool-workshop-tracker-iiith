@@ -169,19 +169,25 @@ function Fields(props: Props & { values: WorkshopFormValues; errors: Errors; pen
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="f-labsPlanned" className={label}>Labs planned</label>
+            <label htmlFor="f-labsPlanned" className={label}>
+              Labs planned{recording ? "" : " (optional)"}
+            </label>
             <input
               {...field("labsPlanned")}
               type="number"
               inputMode="numeric"
-              required
+              required={recording}
               min={0}
               max={limits.labsPlanned}
               step={1}
               defaultValue={values.labsPlanned}
               className="w-full"
             />
-            <FieldNote name="labsPlanned" errors={errors} hint="Whole number, 0 or more." />
+            <FieldNote
+              name="labsPlanned"
+              errors={errors}
+              hint={recording ? "Whole number, 0 or more." : "Add it now if it’s known, or when recording results."}
+            />
           </div>
           <div className="space-y-1">
             <p className={label}>Recorded date</p>

@@ -56,3 +56,15 @@ input[type="checkbox"] {
   padding: 0;
   accent-color: var(--vl-primary);
 }
+
+/* Sidebar filters: compact controls, quieter than the navigation above them. */
+.filter-panel input:not([type="radio"]):not([type="checkbox"]),
+.filter-panel select {
+  font-size: 13px;
+  padding: 5px 8px;
+  min-height: 0;
+}
+.filter-panel button {
+  font-size: 13px;
+  padding: 6px 12px;
+}
