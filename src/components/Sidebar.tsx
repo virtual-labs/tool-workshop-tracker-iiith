@@ -52,7 +52,7 @@ export function Sidebar({ isAdmin, children }: { isAdmin: boolean; children?: Re
   };
 
   return (
-    <aside className="border-b border-vl-border bg-vl-surface md:w-64 md:shrink-0 md:border-b-0 md:border-r">
+    <aside className="border-b border-vl-border bg-vl-surface md:w-72 md:shrink-0 md:border-b-0 md:border-r">
     <nav ref={navRef} aria-label="Main">
       <div className="flex gap-6 overflow-x-auto px-3 py-2 md:block md:space-y-6 md:px-3 md:py-5">
         <ul className="flex gap-1 md:block md:space-y-1">{main.map(item)}</ul>

@@ -15,6 +15,13 @@ export type WorkshopFormState = {
 
 const idPattern = /^\d+$/;
 
+const DOCUMENT_FIELDS = [
+  ["attendanceLink", "attendance"],
+  ["photosLink", "photographs or screenshot"],
+  ["letterLink", "head-of-college letter"],
+  ["reportLink", "workshop report"],
+] as const;
+
 async function save(
   prev: WorkshopFormState,
   form: FormData,
@@ -34,6 +41,25 @@ async function save(
     }
     const n = Object.keys(fieldErrors).length;
     return { message: `Please fix ${n === 1 ? "the field" : `${n} fields`} marked below.`, fieldErrors, values, formKey };
+  }
+
+  // The Virtual Labs process requires all four documents when results are
+  // recorded. Admins may save without them (e.g. correcting old records that
+  // never had every document); coordinators may not.
+  if (parsed.data.stage === "completed" && user.role !== "admin") {
+    const missing: Partial<Record<keyof WorkshopFormValues, string>> = {};
+    for (const [key, what] of DOCUMENT_FIELDS) {
+      if (!parsed.data[key]) missing[key] = `Add the ${what} link. All four documents are needed to record results.`;
+    }
+    const n = Object.keys(missing).length;
+    if (n) {
+      return {
+        message: `${n === 1 ? "One document is" : `${n} documents are`} missing. If they aren’t ready yet, keep the workshop planned and record its results later.`,
+        fieldErrors: missing,
+        values,
+        formKey,
+      };
+    }
   }
 
   const result = await write(parsed.data, { id: user.id, role: user.role, instituteId: user.instituteId });

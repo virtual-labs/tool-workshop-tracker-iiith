@@ -34,6 +34,7 @@ export default async function NewWorkshopPage() {
               letterLink: "",
             }}
             {...setup}
+            documentsRequired={user.role !== "admin"}
             recordedDate={`Today (${setup.todayLabel})`}
           />
         )}

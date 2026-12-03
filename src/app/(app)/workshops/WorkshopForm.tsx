@@ -26,6 +26,8 @@ interface Props {
   earliest: string;
   /** Already formatted; shown read-only. */
   recordedDate: string;
+  /** Coordinators must link all four documents to record results; admins may leave gaps (old records). */
+  documentsRequired: boolean;
   limits: { labsPlanned: number; usageRecorded: number; participants: number };
 }
 
@@ -48,7 +50,7 @@ export function WorkshopForm(props: Props) {
 type Errors = Partial<Record<keyof WorkshopFormValues, string>>;
 
 function Fields(props: Props & { values: WorkshopFormValues; errors: Errors; pending: boolean }) {
-  const { values, errors, centres, fixedCentre, today, latestPlanDate, earliest, limits, stageChoice, pending } = props;
+  const { values, errors, centres, fixedCentre, today, latestPlanDate, earliest, limits, stageChoice, pending, documentsRequired } = props;
   const [stage, setStage] = useState<Stage | "">(
     stageChoice === "completed" ? "completed" : (values.stage as Stage | ""),
   );
@@ -231,7 +233,9 @@ function Fields(props: Props & { values: WorkshopFormValues; errors: Errors; pen
 
           <fieldset className="space-y-4">
             <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-vl-muted">
-              Documents: Google Drive links (optional now, add them when ready)
+              {documentsRequired
+                ? "Documents: Google Drive links (all four required)"
+                : "Documents: Google Drive links (admins may leave gaps for old records)"}
             </legend>
             {(["attendanceLink", "photosLink", "letterLink", "reportLink"] as const).map((name) => (
               <div key={name} className="space-y-1">
@@ -239,6 +243,7 @@ function Fields(props: Props & { values: WorkshopFormValues; errors: Errors; pen
                 <input
                   {...field(name)}
                   type="url"
+                  required={documentsRequired}
                   pattern="https?://.+"
                   placeholder="https://drive.google.com/…"
                   maxLength={2000}

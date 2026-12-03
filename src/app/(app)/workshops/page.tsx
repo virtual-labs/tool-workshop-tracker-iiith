@@ -182,7 +182,8 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                     <SortHeader f={f} col="id" label="No." />
                     <SortHeader f={f} col="status" label="Status" />
                     <SortHeader f={f} col="workshop" label="Workshop date" />
-                    <SortHeader f={f} col="centre" label="Nodal centre" left />
+                    {/* Coordinators only ever see their own centre, so the column would repeat one name. */}
+                    {isAdmin && <SortHeader f={f} col="centre" label="Nodal centre" left />}
                     <th scope="col">Mode</th>
                     <SortHeader f={f} col="labs" label="Labs planned" />
                     <SortHeader f={f} col="usage" label="Usage" />
@@ -198,10 +199,12 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                       <td>{w.id}</td>
                       <td>{w.archived ? <span className="text-xs font-semibold">Archived</span> : <StatusBadge status={w.status} />}</td>
                       <td className="whitespace-nowrap">{formatDate(w.workshopDate)}</td>
-                      <td className="min-w-44 text-left">
-                        {w.centre}
-                        {w.ncid && <span className="block text-xs text-vl-muted">NCID {w.ncid}</span>}
-                      </td>
+                      {isAdmin && (
+                        <td className="min-w-44 text-left">
+                          {w.centre}
+                          {w.ncid && <span className="block text-xs text-vl-muted">NCID {w.ncid}</span>}
+                        </td>
+                      )}
                       <td>{w.mode ? (w.mode === "online" ? "Online" : "Onsite") : <span className="text-vl-muted">—</span>}</td>
                       <td>{num(w.labsPlanned)}</td>
                       <td>{num(w.usageRecorded)}</td>

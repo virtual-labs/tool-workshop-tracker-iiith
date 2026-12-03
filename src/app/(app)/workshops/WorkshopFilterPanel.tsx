@@ -89,9 +89,14 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
           defaultValue={f.q ?? ""}
           maxLength={100}
           aria-label="Search"
-          placeholder={isAdmin ? "Centre, NCID or email" : "Email"}
+          placeholder={isAdmin ? "No., centre, NCID or email" : "Workshop No. or email"}
           className="w-full"
         />
+        <p className="text-[11px] leading-snug text-vl-muted">
+          {isAdmin
+            ? "A workshop No. or NCID finds that one exactly; a name or email finds every workshop that includes it."
+            : "A workshop No. finds that one; an email finds the workshops that person added."}
+        </p>
       </Group>
 
       <Group title="Date">
@@ -99,14 +104,16 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
           <Option instant={false} name="dateField" value="workshop" current={f.dateField} label="Workshop" />
           <Option instant={false} name="dateField" value="recorded" current={f.dateField} label="Recorded" />
         </div>
-        <label className={`block ${small}`}>
-          From
-          <input type="date" name="from" defaultValue={f.from ?? ""} className="mt-0.5 w-full" />
-        </label>
-        <label className={`block ${small}`}>
-          To
-          <input type="date" name="to" defaultValue={f.to ?? ""} className="mt-0.5 w-full" />
-        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className={`block ${small}`}>
+            From
+            <input type="date" name="from" defaultValue={f.from ?? ""} className="mt-0.5 w-full" />
+          </label>
+          <label className={`block ${small}`}>
+            To
+            <input type="date" name="to" defaultValue={f.to ?? ""} className="mt-0.5 w-full" />
+          </label>
+        </div>
       </Group>
 
       <Group title="Number">
@@ -132,7 +139,7 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
       {f.dir !== "desc" && <input type="hidden" name="dir" value={f.dir} />}
       <div className="border-t border-vl-border px-4 pt-3">
         {/* Tier 2, compact: "Add workshop" is this screen's one saffron button */}
-        <button type="submit" className="secondary w-full">
+        <button type="submit" className="secondary w-full justify-center text-center">
           Apply
         </button>
       </div>

@@ -64,6 +64,11 @@ input[type="checkbox"] {
   padding: 5px 8px;
   min-height: 0;
 }
+/* Two dates side by side: keep the calendar icon tight to the date. */
+.filter-panel input[type="date"] {
+  padding: 5px 4px 5px 6px;
+  font-size: 12px;
+}
 .filter-panel button {
   font-size: 13px;
   padding: 6px 12px;

@@ -57,6 +57,7 @@ export default async function EditWorkshopPage({
               letterLink: w.letterLink ?? "",
             }}
             {...setup}
+            documentsRequired={user.role !== "admin"}
             recordedDate={w.recordedDate ? formatIsoDate(w.recordedDate) : `Today (${setup.todayLabel})`}
             fixedCentre={user.role === "admin" ? null : { id: w.instituteId, label: setup.fixedCentre?.label ?? w.centreName }}
           />
