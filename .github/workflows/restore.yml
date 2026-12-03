@@ -10,7 +10,7 @@ on:
         description: "Run ID of the backup to restore (the number at the end of that run's web address)"
         required: true
       confirm:
-        description: 'Type RESTORE to confirm'
+        description: "Type RESTORE to confirm"
         required: true
 
 permissions:
@@ -49,4 +49,4 @@ jobs:
         env:
           RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: ./scripts/db-restore.sh backup/*.gpg
+        run: bash scripts/db-restore.sh backup/*.gpg
