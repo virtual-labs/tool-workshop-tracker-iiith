@@ -114,7 +114,7 @@ function whereClause(sql: Sql, f: WorkshopFilters, viewer: Viewer, opts: { statu
     ${f.to ? sql`and ${dateCol} <= ${f.to}` : sql``}
     ${f.min !== null ? sql`and ${numCol[f.numField]} >= ${f.min}` : sql``}
     ${f.max !== null ? sql`and ${numCol[f.numField]} <= ${f.max}` : sql``}
-    ${f.q ? sql`and (i.name ilike ${like} or u.email ilike ${like} or i.ncid::text = ${f.q.trim()})` : sql``}
+    ${f.q ? sql`and (w.id::text = ${f.q.trim()} or i.ncid::text = ${f.q.trim()} or i.name ilike ${like} or u.email ilike ${like})` : sql``}
   `;
 }
 

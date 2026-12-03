@@ -55,7 +55,7 @@ const coordinatorSteps = [
   "Open Templates and download the attendance sheet and report templates before the workshop.",
   "After the workshop, fill them in and upload them, with photographs, to Google Drive. Copy each file’s sharing link.",
   "After the workshop, its status becomes Results due. Select Record results on its row, enter the usage recorded and participants, and paste the Drive links. The form shows exactly which documents that mode needs. (For a workshop you didn’t plan in advance, use Add workshop → “Yes, record its results”.)",
-  "Missing a document? Save the workshop anyway, then use Edit to add the link when it’s ready.",
+  "All four documents (attendance, photographs or screenshot, head-of-college letter, report) are needed to record results. If some aren’t ready yet, leave the workshop as Results due and record its results once they are.",
   "Select Add workshop. The recorded date and your name are filled in automatically.",
   "Share your centre’s feedback form (Feedback links → Copy link) with the participants.",
 ];
@@ -86,7 +86,8 @@ const faq: [string, React.ReactNode][] = [
   ["Why don’t planned workshops count in the totals?", "Participants and usage are only known once a workshop has happened. Planned workshops are counted separately, as Scheduled or Results due."],
   ["I archived a workshop by mistake.", "Ask an admin. They can find it with Show archived on the Workshops page and restore it."],
   ["Why don’t I see other centres’ workshops?", "Coordinators see only their own nodal centre’s workshops. Admins see all of them."],
-  ["What if I don’t have every document yet?", "Save the workshop with the links you have. Use Edit to add the rest later; the list shows “—” for any document not yet linked."],
+  ["What if I don’t have every document yet?", "Leave the workshop as Results due. Once all four documents are uploaded to Drive, use Record results. (Admins can save older records that are missing documents; those show “—” in the Documents column.)"],
+  ["What does Search find?", "A workshop number (the “No.” column) finds that workshop. An email finds the workshops that person added. Admins can also search by nodal centre name or NCID."],
   ["A Drive link doesn’t open for others.", "Check the file’s sharing setting in Google Drive: it must allow the people who need it (for example “Anyone with the link”)."],
   ["Why is only one button orange?", "Each screen has one orange button for its main action, so it’s always clear what to do next. Other actions use navy or grey buttons."],
 ];
