@@ -35,7 +35,7 @@ jobs:
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: ./scripts/db-backup.sh backups
+        run: bash scripts/db-backup.sh backups
 
       # The repo is public: anyone with a GitHub account can download artifacts,
       # which is why the file is encrypted before upload.
