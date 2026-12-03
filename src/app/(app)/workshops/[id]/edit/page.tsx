@@ -48,7 +48,7 @@ export default async function EditWorkshopPage({
               instituteId: w.instituteId,
               mode: w.mode ?? "",
               workshopDate: w.workshopDate,
-              labsPlanned: String(w.labsPlanned),
+              labsPlanned: w.labsPlanned === null ? "" : String(w.labsPlanned),
               usageRecorded: w.usageRecorded === null ? "" : String(w.usageRecorded),
               participants: w.participants === null ? "" : String(w.participants),
               reportLink: w.reportLink ?? "",

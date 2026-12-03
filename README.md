@@ -39,6 +39,10 @@ docker run -p 3000:3000 workshop-tracker
 
 Add a new numbered file in `db/migrations/` (e.g. `0002_workshops.sql`), never edit one that has already been applied. Run `npm run db:migrate`. See ADR 0003.
 
+## Sample data (staging only)
+
+To try the tracker with realistic data, run `db/samples/add-sample-data.sql` in the Supabase SQL Editor of the **staging** project. It adds 24 nodal centres named "Sample …" (NCIDs 90001–90024), six coordinators (`coordinator01`–`06@sample.vlabs.invalid`, usable on preview links with the team passcode), templates, and about 180 workshops: completed, results due, scheduled and archived. Remove it all with `db/samples/remove-sample-data.sql`. **Never run these on production.**
+
 ## Backups
 
 Nightly, encrypted, kept 30 days. How to check them and how to restore: [docs/runbooks/backup-and-restore.md](docs/runbooks/backup-and-restore.md).

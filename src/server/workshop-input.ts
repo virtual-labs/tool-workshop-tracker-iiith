@@ -70,7 +70,7 @@ export const workshopInput = z
     instituteId: z.string().regex(/^\d+$/, "Choose the nodal centre."),
     mode: z.enum(["online", "onsite"], { message: "Choose whether the workshop is online or onsite." }),
     workshopDate: isoDate("workshop date"),
-    labsPlanned: whole("Labs planned", LIMITS.labsPlanned),
+    labsPlanned: optionalWhole("Labs planned", LIMITS.labsPlanned), // required only when recording results
     usageRecorded: optionalWhole("Usage recorded", LIMITS.usageRecorded),
     participants: optionalWhole("Participants", LIMITS.participants),
     reportLink: link("report link"),
@@ -88,6 +88,7 @@ export const workshopInput = z
           message: "Results can only be recorded once the workshop date has passed. To schedule it, choose “No, plan it”.",
         });
       }
+      if (v.labsPlanned === null) ctx.addIssue({ code: "custom", path: ["labsPlanned"], message: "Enter the number of labs planned." });
       if (v.usageRecorded === null) ctx.addIssue({ code: "custom", path: ["usageRecorded"], message: "Enter the usage recorded." });
       if (v.participants === null) ctx.addIssue({ code: "custom", path: ["participants"], message: "Enter the number of participants." });
     } else if (v.workshopDate > latestPlanDate()) {

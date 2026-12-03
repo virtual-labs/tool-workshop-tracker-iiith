@@ -3,15 +3,16 @@
 /**
  * The filters are a GET form, so every filtered view has its own address.
  *
- * In the browser: each range's ends limit each other (the "To" calendar can't
- * go before "From", "At most" can't go below "At least"), so an impossible
- * range is stopped before it is submitted. The server checks again.
- *
- * On submit, empty fields and unused choices are switched off so the address
- * only holds real filters, e.g. /workshops?q=Anurag.
+ * - Controls marked data-autosubmit (status, mode, nodal centre) apply as soon
+ *   as they change. Text, dates and numbers wait for the Apply button, so the
+ *   page doesn't reload on every keystroke.
+ * - Each range's ends limit each other in the browser ("To" can't be before
+ *   "From"; "At most" can't be below "At least"). The server checks again.
+ * - On submit, empty fields and unused choices are switched off so the address
+ *   only holds real filters, e.g. /workshops?status=due.
  */
 const PAIRS: Record<string, { other: string; attr: "min" | "max" }> = {
-  from: { other: "to", attr: "min" }, // "to" may not be earlier than "from"
+  from: { other: "to", attr: "min" },
   to: { other: "from", attr: "max" },
   min: { other: "max", attr: "min" },
   max: { other: "min", attr: "max" },
@@ -24,11 +25,17 @@ function linkRange(form: HTMLFormElement, changed: HTMLInputElement) {
   if (!other) return;
   if (changed.value === "") {
     other.removeAttribute(pair.attr);
-    // keep the number fields' floor of 0
     if (other.type === "number" && pair.attr === "min") other.min = "0";
   } else {
     other.setAttribute(pair.attr, changed.value);
   }
+}
+
+/** The value of a field, whether it's a single input/select or a group of radio buttons. */
+function valueOf(form: HTMLFormElement, name: string): string {
+  const item = form.elements.namedItem(name);
+  if (!item) return "";
+  return item instanceof RadioNodeList ? item.value : (item as HTMLInputElement).value;
 }
 
 export function FilterForm({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -38,23 +45,27 @@ export function FilterForm({ children, className }: { children: React.ReactNode;
       action="/workshops"
       className={className}
       ref={(form) => {
-        // Apply the limits for values already in the form (e.g. after a reload).
         if (form) for (const name of Object.keys(PAIRS)) {
           const el = form.elements.namedItem(name) as HTMLInputElement | null;
           if (el && el.value) linkRange(form, el);
         }
       }}
       onInput={(e) => linkRange(e.currentTarget, e.target as HTMLInputElement)}
+      onChange={(e) => {
+        const el = e.target as HTMLElement;
+        if (el.hasAttribute("data-autosubmit")) e.currentTarget.requestSubmit();
+      }}
       onSubmit={(e) => {
         const form = e.currentTarget;
+        const has = (n: string) => valueOf(form, n) !== "";
         const fields = [...form.elements] as (HTMLInputElement | HTMLSelectElement)[];
-        const has = (n: string) => fields.some((el) => el.name === n && el.value !== "");
         for (const el of fields) {
           if (!el.name) continue;
           const unused =
+            (el instanceof HTMLInputElement && el.type === "radio" && (!el.checked || el.value === "")) ||
             el.value === "" ||
-            (el.name === "dateField" && !has("from") && !has("to")) ||
-            (el.name === "numField" && !has("min") && !has("max"));
+            (el.name === "dateField" && (!has("from") && !has("to") || el.value === "workshop")) ||
+            (el.name === "numField" && (!has("min") && !has("max") || el.value === "participants"));
           if (unused) el.disabled = true;
         }
         setTimeout(() => fields.forEach((el) => (el.disabled = false)), 0);

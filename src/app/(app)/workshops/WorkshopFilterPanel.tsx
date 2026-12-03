@@ -4,7 +4,43 @@ import { listInstitutes } from "@/server/institutes";
 import { FilterForm } from "./FilterForm";
 import { isFiltered, parseFilters, type RawParams } from "./params";
 
-/** The filter form, laid out for the narrow sidebar. Rendered twice: open on desktop, folded on phones. */
+/*
+ * The filters in the left sidebar. Deliberately quieter than the navigation
+ * above it: small uppercase group headings, thin dividers, compact controls.
+ * Status, mode and nodal centre apply as soon as they're chosen; search,
+ * dates and numbers wait for "Apply".
+ */
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="border-t border-vl-border px-4 py-3">
+      <legend className="sr-only">{title}</legend>
+      <p aria-hidden="true" className="mb-2 text-[11px] font-bold uppercase tracking-wider text-vl-muted">
+        {title}
+      </p>
+      <div className="space-y-1.5">{children}</div>
+    </fieldset>
+  );
+}
+
+function Option({
+  name, value, current, label, instant = true,
+}: { name: string; value: string; current: string; label: string; instant?: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-[13px] text-vl-text">
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        defaultChecked={current === value}
+        // Applies at once, except choices that only matter once a range is typed.
+        data-autosubmit={instant ? "" : undefined}
+      />
+      {label}
+    </label>
+  );
+}
+
 export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
   const user = await currentUser();
   if (!user) return null;
@@ -12,117 +48,120 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
   const f = parseFilters(raw);
   const centres = isAdmin ? await listInstitutes(false) : [];
   const filtered = isFiltered(f);
+  const small = "text-xs text-vl-muted";
 
+  // Rebuilt whenever the filters in the address change (e.g. "Clear all"), so the
+  // controls always show the filters actually applied, not what was last clicked.
+  const formKey = JSON.stringify(f);
   const form = (
-    <FilterForm className="space-y-5">
-      <div className="space-y-1">
-        <label className="block text-sm font-semibold">
-          Status
-          <select name="status" defaultValue={f.status ?? ""} className="mt-1 w-full">
-            <option value="">All</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="due">Results due</option>
-            <option value="completed">Completed</option>
-          </select>
-        </label>
-      </div>
-      <div className="space-y-1">
-        <label className="block text-sm font-semibold">
-          Mode
-          <select name="mode" defaultValue={f.mode ?? ""} className="mt-1 w-full">
-            <option value="">Online and onsite</option>
-            <option value="online">Online only</option>
-            <option value="onsite">Onsite only</option>
-          </select>
-        </label>
-      </div>
+    <FilterForm key={formKey} className="filter-panel pb-2">
+      <Group title="Status">
+        <Option name="status" value="" current={f.status ?? ""} label="All" />
+        <Option name="status" value="scheduled" current={f.status ?? ""} label="Scheduled" />
+        <Option name="status" value="due" current={f.status ?? ""} label="Results due" />
+        <Option name="status" value="completed" current={f.status ?? ""} label="Completed" />
+      </Group>
+
+      <Group title="Mode">
+        <Option name="mode" value="" current={f.mode ?? ""} label="Online and onsite" />
+        <Option name="mode" value="online" current={f.mode ?? ""} label="Online" />
+        <Option name="mode" value="onsite" current={f.mode ?? ""} label="Onsite" />
+      </Group>
+
       {isAdmin && (
-        <div className="space-y-1">
-          <label className="block text-sm font-semibold">
-            Nodal centre
-            <select name="centre" defaultValue={f.centre ?? ""} className="mt-1 w-full">
-              <option value="">All nodal centres</option>
-              {centres.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.ncid ? ` (${c.ncid})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <Group title="Nodal centre">
+          <select name="centre" defaultValue={f.centre ?? ""} aria-label="Nodal centre" data-autosubmit className="w-full">
+            <option value="">All nodal centres</option>
+            {centres.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {c.ncid ? ` (${c.ncid})` : ""}
+              </option>
+            ))}
+          </select>
+        </Group>
       )}
-      <div className="space-y-1">
-        <label className="block text-sm font-semibold">
-          Search
-          <input
-            type="search"
-            name="q"
-            defaultValue={f.q ?? ""}
-            maxLength={100}
-            placeholder={isAdmin ? "Centre, NCID or email" : "Email"}
-            className="mt-1 w-full"
-          />
-        </label>
-      </div>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">Date</legend>
-        <select name="dateField" defaultValue={f.dateField} aria-label="Which date" className="w-full">
-          <option value="workshop">Workshop date</option>
-          <option value="recorded">Recorded date</option>
-        </select>
-        <label className="block text-xs text-vl-muted">
+
+      <Group title="Search">
+        <input
+          type="search"
+          name="q"
+          defaultValue={f.q ?? ""}
+          maxLength={100}
+          aria-label="Search"
+          placeholder={isAdmin ? "Centre, NCID or email" : "Email"}
+          className="w-full"
+        />
+      </Group>
+
+      <Group title="Date">
+        <div className="flex gap-3">
+          <Option instant={false} name="dateField" value="workshop" current={f.dateField} label="Workshop" />
+          <Option instant={false} name="dateField" value="recorded" current={f.dateField} label="Recorded" />
+        </div>
+        <label className={`block ${small}`}>
           From
-          <input type="date" name="from" defaultValue={f.from ?? ""} className="mt-1 w-full" />
+          <input type="date" name="from" defaultValue={f.from ?? ""} className="mt-0.5 w-full" />
         </label>
-        <label className="block text-xs text-vl-muted">
+        <label className={`block ${small}`}>
           To
-          <input type="date" name="to" defaultValue={f.to ?? ""} className="mt-1 w-full" />
+          <input type="date" name="to" defaultValue={f.to ?? ""} className="mt-0.5 w-full" />
         </label>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">Number</legend>
-        <select name="numField" defaultValue={f.numField} aria-label="Which number" className="w-full">
-          <option value="participants">Participants</option>
-          <option value="usage">Usage recorded</option>
-          <option value="labs">Labs planned</option>
-        </select>
+      </Group>
+
+      <Group title="Number">
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <Option instant={false} name="numField" value="participants" current={f.numField} label="Participants" />
+          <Option instant={false} name="numField" value="usage" current={f.numField} label="Usage" />
+          <Option instant={false} name="numField" value="labs" current={f.numField} label="Labs" />
+        </div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="block text-xs text-vl-muted">
+          <label className={`block ${small}`}>
             At least
-            <input type="number" name="min" min={0} defaultValue={f.min ?? ""} className="mt-1 w-full" />
+            <input type="number" name="min" min={0} defaultValue={f.min ?? ""} className="mt-0.5 w-full" />
           </label>
-          <label className="block text-xs text-vl-muted">
+          <label className={`block ${small}`}>
             At most
-            <input type="number" name="max" min={0} defaultValue={f.max ?? ""} className="mt-1 w-full" />
+            <input type="number" name="max" min={0} defaultValue={f.max ?? ""} className="mt-0.5 w-full" />
           </label>
         </div>
-      </fieldset>
+      </Group>
+
       {f.showArchived && <input type="hidden" name="archived" value="1" />}
       {f.sort !== "workshop" && <input type="hidden" name="sort" value={f.sort} />}
       {f.dir !== "desc" && <input type="hidden" name="dir" value={f.dir} />}
-      <div className="flex items-center gap-3">
-        {/* Tier 2: "Add workshop" is this screen's one saffron button */}
-        <button type="submit" className="secondary">
-          Apply filters
+      <div className="border-t border-vl-border px-4 pt-3">
+        {/* Tier 2, compact: "Add workshop" is this screen's one saffron button */}
+        <button type="submit" className="secondary w-full">
+          Apply
         </button>
-        {filtered && <Link href="/workshops" className="text-sm">Clear all</Link>}
       </div>
     </FilterForm>
   );
 
+  const header = (
+    <div className="flex items-center justify-between px-4 pb-2">
+      <span className="text-xs font-bold uppercase tracking-wider text-vl-text">Filters</span>
+      {filtered && (
+        <Link href="/workshops" className="text-xs font-semibold">
+          Clear all
+        </Link>
+      )}
+    </div>
+  );
+
   return (
-    <div className="border-t border-vl-border px-3 py-4">
+    <section aria-label="Filters" className="border-t-4 border-vl-page pt-3">
       <div className="hidden md:block">
-        <p className="mb-3 px-1 text-[11px] font-bold uppercase tracking-wider text-vl-muted">Filters</p>
+        {header}
         {form}
       </div>
       <details className="md:hidden" open={filtered || undefined}>
-        <summary className="cursor-pointer text-sm font-semibold">
+        <summary className="cursor-pointer px-4 pb-2 text-sm font-semibold">
           Filters{filtered ? " (on)" : ""}
         </summary>
-        <div className="mt-3">{form}</div>
+        {form}
       </details>
-    </div>
+    </section>
   );
 }
