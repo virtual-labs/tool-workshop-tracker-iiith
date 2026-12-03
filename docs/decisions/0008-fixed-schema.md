@@ -29,6 +29,14 @@ Not carried over from the first draft: end date, disciplines, and status badges.
 
 Coordinators see, add, edit and archive only their own nodal centre's workshops; this is enforced in the database queries, not just the UI. Only admins can restore archived workshops.
 
+## Planned workshops (migration 0005, 3 Dec 2026)
+A workshop can be planned before it happens. Status is derived, never stored:
+- **Scheduled**: no results yet, date still ahead (in India)
+- **Results due**: no results yet, date has passed
+- **Completed**: results recorded
+
+The database enforces that results are all-or-nothing: recorded date, usage and participants are either all filled in or all empty. Totals (participants, usage) count completed workshops only. A completed workshop can't be turned back into a plan. Plans can be up to two years ahead; results only for dates that have passed. Cancelled plans are archived.
+
 ## Validation rules (`src/server/workshop-input.ts`)
 - Workshop date: a real date, not before 2009, not in the future (judged in Indian time). Recorded date is automatic, so it needs no checks.
 - Labs planned, usage recorded, participants: whole numbers from 0, with sanity ceilings (500, 1 crore, 1 lakh).

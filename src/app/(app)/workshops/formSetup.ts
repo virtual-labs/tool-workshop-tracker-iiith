@@ -1,6 +1,6 @@
 import "server-only";
 import { listInstitutes } from "@/server/institutes";
-import { EARLIEST_DATE, LIMITS, todayInIndia } from "@/server/workshop-input";
+import { EARLIEST_DATE, LIMITS, latestPlanDate, todayInIndia } from "@/server/workshop-input";
 
 type U = { role: "admin" | "coordinator"; instituteId: string | null };
 
@@ -15,11 +15,13 @@ export async function formSetup(user: U) {
     label: c.ncid ? `${c.name} (NCID ${c.ncid})` : c.name,
   }));
   const fixedCentre = user.role === "admin" ? null : (centres.find((c) => c.id === user.instituteId) ?? null);
+  const today = todayInIndia();
   return {
     centres: user.role === "admin" ? centres : null,
     fixedCentre,
-    today: todayInIndia(),
-    todayLabel: formatIsoDate(todayInIndia()),
+    today,
+    todayLabel: formatIsoDate(today),
+    latestPlanDate: latestPlanDate(),
     earliest: EARLIEST_DATE,
     limits: LIMITS,
   };

@@ -1,14 +1,25 @@
 import { z } from "zod";
 
 /*
- * What makes a workshop record valid. Used by the server actions; the forms
- * mirror the same limits in the browser so most mistakes are caught before
+ * What makes a workshop record valid. Used by the server actions; the form
+ * mirrors the same limits in the browser so most mistakes are caught before
  * submitting, but the server is what enforces them.
+ *
+ * A workshop is at one of two stages:
+ *  - "planned":   date, centre, mode and labs planned only. Date may be ahead.
+ *  - "completed": results recorded (usage, participants, documents). Date
+ *                 must have passed. The recorded date is set automatically.
  */
 
 /** Today's date in India (YYYY-MM-DD). The server runs in UTC, so plain `new Date()` would be a day behind after 18:30 IST. */
 export function todayInIndia(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
+/** The furthest ahead a workshop can be planned (two years from today, in India). */
+export function latestPlanDate(): string {
+  const [y, m, d] = todayInIndia().split("-");
+  return `${Number(y) + 2}-${m}-${d}`;
 }
 
 export const EARLIEST_DATE = "2009-01-01"; // Virtual Labs began in 2009
@@ -18,6 +29,9 @@ export const LIMITS = {
   usageRecorded: 10_000_000,
   participants: 100_000,
 } as const;
+
+export const STAGES = ["planned", "completed"] as const;
+export type Stage = (typeof STAGES)[number];
 
 const isoDate = (label: string) =>
   z
@@ -36,6 +50,10 @@ const whole = (label: string, max: number) =>
     .transform(Number)
     .pipe(z.number().int().max(max, `${label}: that looks too large (more than ${max.toLocaleString("en-IN")}).`));
 
+/** Empty is allowed here; whether it's required depends on the stage (checked below). */
+const optionalWhole = (label: string, max: number) =>
+  z.union([z.literal("").transform(() => null), whole(label, max)]);
+
 const link = (label: string) =>
   z
     .string()
@@ -48,12 +66,13 @@ const link = (label: string) =>
 
 export const workshopInput = z
   .object({
+    stage: z.enum(STAGES, { message: "Say whether the workshop has already taken place." }),
     instituteId: z.string().regex(/^\d+$/, "Choose the nodal centre."),
-    mode: z.enum(["online", "onsite"], { message: "Choose whether the workshop was online or onsite." }),
+    mode: z.enum(["online", "onsite"], { message: "Choose whether the workshop is online or onsite." }),
     workshopDate: isoDate("workshop date"),
     labsPlanned: whole("Labs planned", LIMITS.labsPlanned),
-    usageRecorded: whole("Usage recorded", LIMITS.usageRecorded),
-    participants: whole("Participants", LIMITS.participants),
+    usageRecorded: optionalWhole("Usage recorded", LIMITS.usageRecorded),
+    participants: optionalWhole("Participants", LIMITS.participants),
     reportLink: link("report link"),
     attendanceLink: link("attendance link"),
     photosLink: link("photographs link"),
@@ -61,12 +80,26 @@ export const workshopInput = z
   })
   .superRefine((v, ctx) => {
     const today = todayInIndia();
-    if (v.workshopDate > today) {
-      ctx.addIssue({ code: "custom", path: ["workshopDate"], message: "The workshop date can’t be in the future." });
+    if (v.stage === "completed") {
+      if (v.workshopDate > today) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["workshopDate"],
+          message: "Results can only be recorded once the workshop date has passed. To schedule it, choose “No, plan it”.",
+        });
+      }
+      if (v.usageRecorded === null) ctx.addIssue({ code: "custom", path: ["usageRecorded"], message: "Enter the usage recorded." });
+      if (v.participants === null) ctx.addIssue({ code: "custom", path: ["participants"], message: "Enter the number of participants." });
+    } else if (v.workshopDate > latestPlanDate()) {
+      ctx.addIssue({ code: "custom", path: ["workshopDate"], message: "Workshops can be planned up to two years ahead." });
     }
-    // No recorded-date checks: it is set automatically to the day the
-    // workshop is added (see createWorkshop), so it can't be wrong.
-  });
+  })
+  // A plan never carries results or documents, even if the browser sent some.
+  .transform((v) =>
+    v.stage === "planned"
+      ? { ...v, usageRecorded: null, participants: null, reportLink: null, attendanceLink: null, photosLink: null, letterLink: null }
+      : v,
+  );
 
 export type WorkshopInput = z.output<typeof workshopInput>;
 
@@ -74,7 +107,7 @@ export type WorkshopInput = z.output<typeof workshopInput>;
 export type WorkshopFormValues = Record<keyof z.input<typeof workshopInput>, string>;
 
 export const WORKSHOP_FIELDS = [
-  "instituteId", "mode", "workshopDate", "labsPlanned", "usageRecorded",
+  "stage", "instituteId", "mode", "workshopDate", "labsPlanned", "usageRecorded",
   "participants", "reportLink", "attendanceLink", "photosLink", "letterLink",
 ] as const satisfies readonly (keyof WorkshopFormValues)[];
 

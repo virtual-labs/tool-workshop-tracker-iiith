@@ -9,7 +9,7 @@ export default async function NewWorkshopPage() {
   const user = await requireUser();
   const setup = await formSetup(user);
   return (
-    <section className="section">
+    <section className="section mx-auto max-w-4xl">
       <div className="section-head">
         <h1 className="section-title">Add a workshop</h1>
       </div>
@@ -19,8 +19,9 @@ export default async function NewWorkshopPage() {
         ) : (
           <WorkshopForm
             action={createWorkshopAction}
-            submitLabel="Add workshop"
+            stageChoice="new"
             initial={{
+              stage: "",
               instituteId: setup.fixedCentre?.id ?? "",
               mode: "",
               workshopDate: "",

@@ -1,0 +1,52 @@
+name: Restore database backup
+
+# Run by hand only: Actions → "Restore database backup" → Run workflow.
+# Restores into the database in the RESTORE_DATABASE_URL secret, which must be
+# a NEW, EMPTY Supabase project. It refuses to touch a database that has data.
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: "Run ID of the backup to restore (the number at the end of that run's web address)"
+        required: true
+      confirm:
+        description: 'Type RESTORE to confirm'
+        required: true
+
+permissions:
+  contents: read
+  actions: read # to download the backup file from the other run
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check confirmation
+        if: ${{ inputs.confirm != 'RESTORE' }}
+        run: |
+          echo "Type RESTORE (in capitals) in the confirm box to run a restore."
+          exit 1
+
+      - uses: actions/checkout@v6
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: database-backup
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          path: backup
+
+      - name: Restore
+        env:
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: ./scripts/db-restore.sh backup/*.gpg

@@ -5,8 +5,8 @@ import { hrefWith } from "./params";
 /** A <th> using the theme's sort styles: saffron underline and arrow on the sorted column. */
 export function SortHeader({ f, col, label, left }: { f: WorkshopFilters; col: SortKey; label: string; left?: boolean }) {
   const active = f.sort === col;
-  // First click on a new column: dates and numbers newest/largest first, text A→Z.
-  const firstDir = col === "centre" || col === "email" ? "asc" : "desc";
+  // First click on a new column: dates and numbers newest/largest first; names A→Z; status Scheduled first.
+  const firstDir = col === "centre" || col === "status" ? "asc" : "desc";
   const nextDir = active ? (f.dir === "asc" ? "desc" : "asc") : firstDir;
   return (
     <th
