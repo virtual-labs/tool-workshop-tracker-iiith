@@ -39,6 +39,10 @@ docker run -p 3000:3000 workshop-tracker
 
 Add a new numbered file in `db/migrations/` (e.g. `0002_workshops.sql`), never edit one that has already been applied. Run `npm run db:migrate`. See ADR 0003.
 
+## Backups
+
+Nightly, encrypted, kept 30 days. How to check them and how to restore: [docs/runbooks/backup-and-restore.md](docs/runbooks/backup-and-restore.md).
+
 ## Styling
 
 The shared VLabs theme (`src/styles/vlabs-theme.css`) is loaded by `src/app/globals.css`. Don't edit the theme file; put overrides in `globals.css`. Use `vl-*` Tailwind colours (`bg-vl-navy`, `text-vl-muted`) instead of hex values. Rules: [ADR 0012](docs/decisions/0012-shared-vlabs-theme.md).

@@ -4,6 +4,7 @@ import {
   MODES,
   NUM_FIELDS,
   SORTS,
+  STATUSES,
   type WorkshopFilters,
 } from "@/server/workshops";
 
@@ -12,6 +13,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).catch("").transform((s) => 
 const whole = z.string().regex(/^\d{1,9}$/).transform(Number).catch(NaN).transform((n) => (Number.isNaN(n) ? null : n));
 
 const schema = z.object({
+  status: z.enum(STATUSES).nullable().catch(null),
   dateField: z.enum(DATE_FIELDS).catch("workshop"),
   from: date,
   to: date,
@@ -34,10 +36,15 @@ export function parseFilters(raw: RawParams): WorkshopFilters {
     Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : (v ?? "")]),
   );
   const { archived, ...rest } = schema.parse({
-    dateField: "", from: "", to: "", numField: "", min: "", max: "", q: "", centre: "", mode: null, archived: "",
+    status: null, dateField: "", from: "", to: "", numField: "", min: "", max: "", q: "", centre: "", mode: null, archived: "",
     sort: "", dir: "", page: "", ...flat,
   });
   return { ...rest, showArchived: archived };
+}
+
+/** Any filter (other than sorting, paging and archived) in use? */
+export function isFiltered(f: WorkshopFilters): boolean {
+  return Boolean(f.status || f.mode || f.centre || f.q || f.from || f.to || f.min !== null || f.max !== null);
 }
 
 /** Problems with the ranges that make the filter meaningless; shown above the table. */

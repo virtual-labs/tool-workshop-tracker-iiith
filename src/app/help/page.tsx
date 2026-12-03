@@ -17,8 +17,11 @@ const glossary: [string, string][] = [
   ["Nodal coordinator", "Records and manages the workshops of their own nodal centre only."],
   ["Expression of Interest", "The form an institute fills in to request a Virtual Labs workshop. The outreach team replies within 5–10 working days to agree a date."],
   ["Mode", "Whether the workshop was online (Zoom, Webex, Google Meet…) or onsite (at the college). The documents to collect differ; see “Documents to collect” below."],
-  ["Workshop date", "The day the workshop took place."],
-  ["Recorded date", "The day the workshop’s data was submitted to this tracker. Filled in automatically when a workshop is added."],
+  ["Workshop date", "The day the workshop takes or took place."],
+  ["Scheduled", "A planned workshop whose date is still ahead."],
+  ["Results due", "A planned workshop whose date has passed, but whose results (participants, usage, documents) haven’t been recorded yet."],
+  ["Completed", "A workshop whose results have been recorded. Only completed workshops count towards the participant and usage totals."],
+  ["Recorded date", "The day the workshop’s results were submitted to this tracker. Filled in automatically when results are recorded; empty for planned workshops."],
   ["Labs planned", "How many Virtual Labs were planned to be covered in the workshop."],
   ["Usage recorded", "How many usages took place. One usage is counted each time both the content and the simulation of a single experiment are loaded."],
   ["Participants", "How many people took part in the workshop."],
@@ -48,9 +51,10 @@ const processSteps = [
 
 const coordinatorSteps = [
   "Sign in with the Google account an admin registered for you.",
+  "Once a workshop date is agreed, plan it: Workshops → Add workshop → “No, plan it”. Enter the date, mode and labs planned. It shows as Scheduled.",
   "Open Templates and download the attendance sheet and report templates before the workshop.",
   "After the workshop, fill them in and upload them, with photographs, to Google Drive. Copy each file’s sharing link.",
-  "Go to Workshops → Add workshop. Choose online or onsite, enter the workshop date, labs planned, usage recorded and participants, and paste the Drive links. The form shows exactly which documents that mode needs.",
+  "After the workshop, its status becomes Results due. Select Record results on its row, enter the usage recorded and participants, and paste the Drive links. The form shows exactly which documents that mode needs. (For a workshop you didn’t plan in advance, use Add workshop → “Yes, record its results”.)",
   "Missing a document? Save the workshop anyway, then use Edit to add the link when it’s ready.",
   "Select Add workshop. The recorded date and your name are filled in automatically.",
   "Share your centre’s feedback form (Feedback links → Copy link) with the participants.",
@@ -61,7 +65,9 @@ const adminSteps = [
   "Users: add each person with the email of their Google account, a role, and (for coordinators) their nodal centre.",
   "Feedback links: add each centre’s Google Form link.",
   "Templates: add or archive the standard documents.",
-  "Workshops: use the filters and column headings to find, sort and total workshops; Show archived lists archived ones with a Restore button.",
+  "Workshops: use the filters in the left sidebar, the status cards and the column headings to find, sort and total workshops; Show archived lists archived ones with a Restore button.",
+  "Spreadsheets: Download as spreadsheet saves exactly the workshops on screen (with the current filters) as a file for Google Sheets or Excel.",
+  "Raw data: in Supabase → Table Editor, the views workshops_readable and users_readable show the data with names instead of ID numbers. Use them to look; make changes in this tracker, which checks the data and keeps its history.",
 ];
 
 const faq: [string, React.ReactNode][] = [
@@ -75,7 +81,9 @@ const faq: [string, React.ReactNode][] = [
     </>,
   ],
   ["It says sign-in is temporarily unavailable.", "The tracker can’t reach its database for a moment. Wait a few minutes and try again; if it continues, tell an admin."],
-  ["Why can’t I choose a future workshop date?", "Workshops are recorded after they take place, so a future date is treated as a mistake."],
+  ["Can I plan a workshop for a future date?", "Yes: Add workshop → “No, plan it”, up to two years ahead. Results can only be recorded once the date has passed."],
+  ["How do I get the data into a spreadsheet?", "On the Workshops page, set the filters you want and select Download as spreadsheet. The file opens in Google Sheets or Excel. Coordinators get their own centre’s workshops."],
+  ["Why don’t planned workshops count in the totals?", "Participants and usage are only known once a workshop has happened. Planned workshops are counted separately, as Scheduled or Results due."],
   ["I archived a workshop by mistake.", "Ask an admin. They can find it with Show archived on the Workshops page and restore it."],
   ["Why don’t I see other centres’ workshops?", "Coordinators see only their own nodal centre’s workshops. Admins see all of them."],
   ["What if I don’t have every document yet?", "Save the workshop with the links you have. Use Edit to add the rest later; the list shows “—” for any document not yet linked."],

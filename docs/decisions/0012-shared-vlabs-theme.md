@@ -16,3 +16,8 @@ The UI decisions doc asks to keep the old tool's sidebar; theme v2.0 adds a navy
 - **Sidebar** (white, navy text): Workshops, Summary, Templates, then an **Admin** section (Users, Institutes) that only admins see. The current page has a pale saffron background and a saffron left border, using the theme's active-navigation colours.
 - **On phones** the sidebar becomes a horizontally scrolling row under the top bar.
 - Hiding links is a convenience only. Admin pages check the role in `app/(app)/admin/layout.tsx`, and every server action checks it again.
+
+## Workshops page layout (3 Dec 2026)
+- Filters sit in the left sidebar under the navigation (a Next.js parallel route, `app/(app)/@filters`), and fold into a "Filters" disclosure on phones.
+- The table uses the full width, with 11 columns: NCID under the centre's name, the four documents in one compact cell, and "recorded by" under the recorded date. No sideways scrolling at common desktop widths.
+- Workshop statuses use the theme's semantic pastels: pink = Scheduled, peach = Results due, mint = Completed. The status cards on the Totals panel filter the list.

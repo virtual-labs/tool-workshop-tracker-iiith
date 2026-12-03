@@ -16,3 +16,5 @@ Each file records one decision: the context, what was decided, and what follows 
 | [0010](0010-data-migration-deferred.md) | Sheets data migration deferred | Deferred | D6 |
 | [0011](0011-portability-no-vercel-proprietary-apis.md) | No Vercel-proprietary APIs (ECS later) | Accepted | new |
 | [0012](0012-shared-vlabs-theme.md) | Shared VLabs theme, Palette A | Accepted | U1 |
+| [0013](0013-backups.md) | Nightly encrypted backups via GitHub Actions | Accepted | Phase 3 |
+| [0014](0014-data-access-for-the-team.md) | How the team views and analyses data | Accepted | new |
