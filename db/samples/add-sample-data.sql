@@ -64,8 +64,7 @@ begin
   insert into templates (name, link, created_by) values
     ('Attendance Sheet (sample)',            'https://example.com/sample-template/attendance', admin_id),
     ('Workshop Report (sample)',             'https://example.com/sample-template/report', admin_id),
-    ('Expression of Interest (sample)',      'https://example.com/sample-template/eoi', admin_id),
-    ('Head-of-College Letter (sample)',      'https://example.com/sample-template/letter', admin_id);
+    ('Expression of Interest (sample)',      'https://example.com/sample-template/eoi', admin_id);
 
   -- Completed workshops over the last two years
   for c in select id, ncid, (select u.id from users u where u.institute_id = institutes.id and u.deleted_at is null limit 1) as coord
@@ -77,14 +76,13 @@ begin
       is_online := random() < 0.6;
       people := case when is_online then 30 + floor(random() * 120)::int else 120 + floor(random() * 200)::int end;
       insert into workshops (institute_id, mode, workshop_date, recorded_date, labs_planned, usage_recorded,
-                             participants, attendance_link, photos_link, letter_link, report_link,
+                             participants, attendance_link, photos_link, report_link,
                              created_by, updated_by)
       values (c.id, case when is_online then 'online' else 'onsite' end, w_date,
               least(today, w_date + floor(random() * 15)::int),
               1 + floor(random() * 6)::int, people * (2 + floor(random() * 6)::int), people,
               case when random() < 0.95 then 'https://example.com/sample-drive/attendance/' || c.ncid || '-' || i end,
               case when random() < 0.85 then 'https://example.com/sample-drive/photos/' || c.ncid || '-' || i end,
-              case when random() < 0.70 then 'https://example.com/sample-drive/letter/' || c.ncid || '-' || i end,
               case when random() < 0.80 then 'https://example.com/sample-drive/report/' || c.ncid || '-' || i end,
               starter, starter);
     end loop;

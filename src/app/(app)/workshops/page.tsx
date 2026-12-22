@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { workshopCode } from "@/lib/workshop-id";
 import { requireUser } from "@/server/auth";
+import { listInstitutes } from "@/server/institutes";
 import { listWorkshops, PAGE_SIZE, type Status, type WorkshopListRow } from "@/server/workshops";
 import { hrefWith, isFiltered, parseFilters, rangeProblems, type RawParams } from "./params";
 import { RestoreWorkshopButton } from "./RestoreWorkshopButton";
 import { SortHeader } from "./SortHeader";
 import { StatusBadge, STATUS_LABEL, STATUS_STYLE } from "./status";
+import { TotalsSearch } from "./TotalsSearch";
 
 export const metadata = { title: "Workshops · Workshop Tracker" };
 
@@ -15,29 +18,28 @@ const num = (n: number | null) => (n === null ? <span className="text-vl-muted">
 
 /** The page's one Tier 1 (saffron) action, as a link. */
 const primaryLink =
-  "inline-block rounded-md bg-vl-primary px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-[var(--vl-primary-hover)]";
+  "inline-block whitespace-nowrap rounded-md bg-vl-primary px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-[var(--vl-primary-hover)]";
 /** Tier 3 look, for links (a <button> inside a link would be invalid HTML). */
 const tertiaryLink =
-  "inline-block whitespace-nowrap rounded-md border border-[var(--vl-tertiary-border)] bg-vl-tertiary px-3 py-1.5 text-sm font-semibold text-vl-text no-underline hover:bg-[var(--vl-tertiary-hover)]";
+  "inline-block whitespace-nowrap rounded-md border border-[var(--vl-tertiary-border)] bg-vl-tertiary px-2 py-1 text-[13px] font-semibold text-vl-text no-underline hover:bg-[var(--vl-tertiary-hover)]";
 /** Tier 4 look on the navy section header. */
 const headerLink =
-  "inline-block rounded-md border border-white/60 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white no-underline hover:bg-white/20";
+  "inline-block whitespace-nowrap rounded-md border border-white/60 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white no-underline hover:bg-white/20";
 
-/** The four documents in one compact cell. Labels follow the workshop's mode. */
+/** The three documents, one per line. Labels follow the workshop's mode. */
 function Documents({ w }: { w: WorkshopListRow }) {
   if (w.status !== "completed") return <span className="text-vl-muted">—</span>;
   const docs: [string, string | null][] = [
     ["Attendance", w.attendanceLink],
     [w.mode === "online" ? "Screenshot" : "Photos", w.photosLink],
-    ["Letter", w.letterLink],
     ["Report", w.reportLink],
   ];
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-left text-xs whitespace-nowrap">
+    <ul className="space-y-0.5 text-left text-xs">
       {docs.map(([label, href]) => (
-        <li key={label}>
+        <li key={label} className="whitespace-nowrap">
           {href ? (
-            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} for workshop ${w.id}`}>
+            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} for ${workshopCode(w.id, false)}`}>
               {label}
             </a>
           ) : (
@@ -54,6 +56,7 @@ function Documents({ w }: { w: WorkshopListRow }) {
 
 function RowAction({ w, isAdmin }: { w: WorkshopListRow; isAdmin: boolean }) {
   if (w.archived) return isAdmin ? <RestoreWorkshopButton id={w.id} /> : null;
+  const code = workshopCode(w.id, w.status !== "completed");
   const [label, href] =
     w.status === "due"
       ? ["Record results", `/workshops/${w.id}/edit?record=1`]
@@ -61,7 +64,7 @@ function RowAction({ w, isAdmin }: { w: WorkshopListRow; isAdmin: boolean }) {
         ? ["Edit plan", `/workshops/${w.id}/edit`]
         : ["Edit", `/workshops/${w.id}/edit`];
   return (
-    <Link href={href} className={tertiaryLink} aria-label={`${label}: workshop ${w.id}`}>
+    <Link href={href} className={tertiaryLink} aria-label={`${label}: ${code}`}>
       {label}
     </Link>
   );
@@ -74,14 +77,16 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
   const f = parseFilters(raw);
   if (!isAdmin) f.showArchived = false;
   const problems = rangeProblems(f);
-  const list = problems.length
-    ? null
-    : await listWorkshops(f, { role: user.role, instituteId: user.instituteId });
+  const [list, centres] = await Promise.all([
+    problems.length ? Promise.resolve(null) : listWorkshops(f, { role: user.role, instituteId: user.instituteId }),
+    isAdmin ? listInstitutes(false) : Promise.resolve(null),
+  ]);
   const filtered = isFiltered(f);
   const one = (k: string) => (typeof raw[k] === "string" && /^\d+$/.test(raw[k] as string) ? (raw[k] as string) : null);
   const saved = one("saved");
   const archivedId = one("archivedId");
   const exportHref = hrefWith(f, { page: 1 }).replace("/workshops", "/workshops/export");
+  const firstSerial = list ? (list.page - 1) * PAGE_SIZE + 1 : 1;
 
   return (
     <div className="space-y-6">
@@ -123,25 +128,31 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
             ))}
           </dl>
           <p className="text-xs text-vl-muted">
-            Participants and usage count completed workshops only. Select a status to show just those workshops:
+            Participants and usage count completed workshops only. Select a status to show just those workshops.
           </p>
-          <nav aria-label="Filter by status" className="flex flex-wrap gap-3">
-            {(["scheduled", "due", "completed"] as Status[]).map((s) => {
-              const active = f.status === s;
-              return (
-                <Link
-                  key={s}
-                  href={hrefWith(f, { status: active ? null : s, page: 1 })}
-                  aria-current={active ? "true" : undefined}
-                  className={`rounded-lg border-2 px-4 py-2 text-sm font-semibold text-vl-text no-underline ${STATUS_STYLE[s]} ${
-                    active ? "border-vl-primary" : "border-transparent"
-                  }`}
-                >
-                  {STATUS_LABEL[s]}: {numFmt.format(list?.byStatus[s] ?? 0)}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <nav aria-label="Filter by status" className="flex flex-wrap gap-3">
+              {(["scheduled", "due", "completed"] as Status[]).map((s) => {
+                const active = f.status === s;
+                return (
+                  <Link
+                    key={s}
+                    href={hrefWith(f, { status: active ? null : s, page: 1 })}
+                    aria-current={active ? "true" : undefined}
+                    className={`rounded-lg border-2 px-4 py-2 text-sm font-semibold text-vl-text no-underline ${STATUS_STYLE[s]} ${
+                      active ? "border-vl-primary" : "border-transparent"
+                    }`}
+                  >
+                    {STATUS_LABEL[s]}: {numFmt.format(list?.byStatus[s] ?? 0)}
+                  </Link>
+                );
+              })}
+            </nav>
+            <TotalsSearch
+              f={f}
+              centres={centres?.map((c) => ({ id: c.id, label: c.ncid ? `${c.name} (${c.ncid})` : c.name })) ?? null}
+            />
+          </div>
         </div>
       </section>
 
@@ -174,13 +185,15 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
               {filtered ? "No workshops match these filters." : "No workshops yet. Use “Add workshop” to plan or record one."}
             </p>
           ) : (
-            <div className="relative overflow-x-auto">
+            /* Scrolls within itself, so the column headings stay in view however far down you go. */
+            <div className="workshop-table relative max-h-[calc(100dvh-10rem)] overflow-auto">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col"><span className="sr-only">Actions</span></th>
-                    <SortHeader f={f} col="id" label="No." />
+                    <th scope="col" title="Row number in this list">S. No.</th>
+                    <SortHeader f={f} col="id" label="Workshop ID" left />
                     <SortHeader f={f} col="status" label="Status" />
+                    <th scope="col">Actions</th>
                     <SortHeader f={f} col="workshop" label="Workshop date" />
                     {/* Coordinators only ever see their own centre, so the column would repeat one name. */}
                     {isAdmin && <SortHeader f={f} col="centre" label="Nodal centre" left />}
@@ -193,14 +206,17 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                   </tr>
                 </thead>
                 <tbody>
-                  {list.rows.map((w) => (
+                  {list.rows.map((w, i) => (
                     <tr key={w.id} className={w.archived ? "opacity-60" : undefined}>
+                      <td className="text-vl-muted">{firstSerial + i}</td>
+                      <td className="whitespace-nowrap text-left font-semibold">{workshopCode(w.id, w.status !== "completed")}</td>
+                      <td>
+                        {w.archived ? <span className="text-xs font-semibold">Archived</span> : <StatusBadge status={w.status} />}
+                      </td>
                       <td><RowAction w={w} isAdmin={isAdmin} /></td>
-                      <td>{w.id}</td>
-                      <td>{w.archived ? <span className="text-xs font-semibold">Archived</span> : <StatusBadge status={w.status} />}</td>
                       <td className="whitespace-nowrap">{formatDate(w.workshopDate)}</td>
                       {isAdmin && (
-                        <td className="min-w-44 text-left">
+                        <td className="min-w-36 text-left">
                           {w.centre}
                           {w.ncid && <span className="block text-xs text-vl-muted">NCID {w.ncid}</span>}
                         </td>
@@ -213,11 +229,18 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
                       <td className="text-left text-sm">
                         {w.recordedDate ? (
                           <>
-                            <span className="whitespace-nowrap">{formatDate(w.recordedDate)}</span>
-                            <span className="block break-all text-xs text-vl-muted">{w.recordedBy}</span>
+                            <span className="block whitespace-nowrap">{formatDate(w.recordedDate)}</span>
+                            <span className="block max-w-28 truncate text-xs text-vl-muted" title={w.recordedBy}>
+                              {w.recordedByName}
+                            </span>
                           </>
                         ) : (
-                          <span className="text-xs text-vl-muted">Planned by {w.recordedBy}</span>
+                          <>
+                            <span className="block text-xs text-vl-muted">Planned by</span>
+                            <span className="block max-w-28 truncate text-xs text-vl-muted" title={w.recordedBy}>
+                              {w.recordedByName}
+                            </span>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -230,7 +253,7 @@ export default async function WorkshopsPage({ searchParams }: { searchParams: Pr
             <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-vl-border px-4 py-3">
               {list.page > 1 ? <Link href={hrefWith(f, { page: list.page - 1 })} className={tertiaryLink}>← Previous</Link> : <span />}
               <span className="text-sm text-vl-muted">
-                Showing {(list.page - 1) * PAGE_SIZE + 1}–{Math.min(list.page * PAGE_SIZE, list.listed)} of {numFmt.format(list.listed)}
+                Showing {firstSerial}–{Math.min(list.page * PAGE_SIZE, list.listed)} of {numFmt.format(list.listed)}
               </span>
               {list.page < list.pages ? <Link href={hrefWith(f, { page: list.page + 1 })} className={tertiaryLink}>Next →</Link> : <span />}
             </nav>

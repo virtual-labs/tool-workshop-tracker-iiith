@@ -26,7 +26,7 @@ interface Props {
   earliest: string;
   /** Already formatted; shown read-only. */
   recordedDate: string;
-  /** Coordinators must link all four documents to record results; admins may leave gaps (old records). */
+  /** Coordinators must link all three documents to record results; admins may leave gaps (old records). */
   documentsRequired: boolean;
   limits: { labsPlanned: number; usageRecorded: number; participants: number };
 }
@@ -234,10 +234,10 @@ function Fields(props: Props & { values: WorkshopFormValues; errors: Errors; pen
           <fieldset className="space-y-4">
             <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-vl-muted">
               {documentsRequired
-                ? "Documents: Google Drive links (all four required)"
+                ? "Documents: Google Drive links (all three required)"
                 : "Documents: Google Drive links (admins may leave gaps for old records)"}
             </legend>
-            {(["attendanceLink", "photosLink", "letterLink", "reportLink"] as const).map((name) => (
+            {(["attendanceLink", "photosLink", "reportLink"] as const).map((name) => (
               <div key={name} className="space-y-1">
                 <label htmlFor={`f-${name}`} className={label}>{docs[name][0]}</label>
                 <input
@@ -323,24 +323,26 @@ function FieldNote({ name, errors, hint }: { name: keyof WorkshopFormValues; err
   ) : null;
 }
 
-/** Document labels and hints for each mode (from the Virtual Labs workshop requirements). */
+/**
+ * Document labels and hints for each mode (from the Virtual Labs workshop
+ * requirements). The head-of-college letter is the workshop report itself,
+ * so there are three documents, not four.
+ */
+const REPORT = ["Workshop Report", "The completed report template, signed by the head of the college."] as const;
 const DOCUMENTS = {
   online: {
-    attendanceLink: ["Attendance export", "The attendance report from the meeting tool (Zoom, Webex, Google Meet…)."],
+    attendanceLink: ["Workshop Attendance Sheet", "The attendance report exported from the meeting tool (Zoom, Webex, Google Meet…)."],
     photosLink: ["Screenshot of participants", "A screenshot of the participants taken in the meeting tool."],
-    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
-    reportLink: ["Workshop report", "The completed workshop report template."],
+    reportLink: REPORT,
   },
   onsite: {
-    attendanceLink: ["Signed attendance sheets", "Attendance sheets signed by each participant."],
+    attendanceLink: ["Workshop Attendance Sheet", "The attendance sheets, signed by each participant."],
     photosLink: ["Photographs of each session", "Photographs from every workshop session."],
-    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
-    reportLink: ["Workshop report", "The completed workshop report template."],
+    reportLink: REPORT,
   },
   unknown: {
-    attendanceLink: ["Attendance", "Choose the mode above to see exactly what to upload."],
+    attendanceLink: ["Workshop Attendance Sheet", "Choose the mode above to see exactly what to upload."],
     photosLink: ["Photographs / screenshot", "Choose the mode above to see exactly what to upload."],
-    letterLink: ["Letter from the head of the college", "Confirms the workshop, the number of participants and the date."],
-    reportLink: ["Workshop report", "The completed workshop report template."],
+    reportLink: REPORT,
   },
 } as const;

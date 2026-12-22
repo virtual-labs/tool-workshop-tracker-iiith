@@ -40,6 +40,12 @@ The database enforces that results are all-or-nothing: recorded date, usage and 
 ## Documents when recording results (4 Dec 2026)
 Coordinators must link all four documents (attendance, photographs or screenshot, head-of-college letter, report) to record results; until then the workshop stays Results due. Admins may save without them, for correcting old records that never had every document. This is checked by the server action, not the database, so imported historical records with gaps remain valid.
 
+## Changes of 22 Dec 2026
+- **Workshop ID** shown as `Workshop-P191` while planned and `Workshop-191` once results are recorded; the number (`workshops.id`) never changes. A separate **S. No.** column numbers the rows as listed.
+- **One report document:** the head-of-college letter is the workshop report. Migration 0007 copied letter links into `report_link` wherever the report was empty; where both existed, the old letter link stays in `letter_link` (no longer shown in the app, visible as "Earlier letter link" in `workshops_readable`). Coordinators need three documents to record results: Workshop Attendance Sheet, photographs or screenshot, Workshop Report.
+- **Search** (`src/server/search.ts`) understands workshop IDs in any form, NCIDs, a day (`20-11-2026`, `20 Nov 2026`) or a month (`11-2026`, `Nov 2026`), nodal centre names, and the name or email of whoever added the workshop.
+- Default order stays furthest-ahead workshop date first.
+
 ## Validation rules (`src/server/workshop-input.ts`)
 - Workshop date: a real date, not before 2009, not in the future (judged in Indian time). Recorded date is automatic, so it needs no checks.
 - Labs planned, usage recorded, participants: whole numbers from 0, with sanity ceilings (500, 1 crore, 1 lakh).

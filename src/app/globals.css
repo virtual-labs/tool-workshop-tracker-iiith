@@ -66,10 +66,48 @@ input[type="checkbox"] {
 }
 /* Two dates side by side: keep the calendar icon tight to the date. */
 .filter-panel input[type="date"] {
-  padding: 5px 4px 5px 6px;
-  font-size: 12px;
+  padding: 5px 2px 5px 5px;
+  font-size: 11.5px;
+}
+.filter-panel input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-left: 0;
+  padding: 0;
 }
 .filter-panel button {
   font-size: 13px;
   padding: 6px 12px;
+}
+
+/* ── Workshops table ─────────────────────────────────────────── */
+/* Tighter cell padding, so all columns fit on common desktop widths. */
+.workshop-table th,
+.workshop-table td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+/* Two-word headings may wrap ("Workshop / date"), so headings don't set the column width. */
+.workshop-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+/* Frozen column headings. Borders don't travel with sticky cells,
+   so the line under the headings is drawn as an inset shadow. */
+.workshop-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vl-page);
+  border-bottom: 0;
+  box-shadow: inset 0 -2px 0 var(--vl-border);
+}
+.workshop-table thead th[aria-sort="ascending"],
+.workshop-table thead th[aria-sort="descending"] {
+  box-shadow: inset 0 -2px 0 var(--vl-sort-active);
+}
+/* Totals section: search controls at the theme's compact size. */
+.totals-search input,
+.totals-search select {
+  font-size: 13px;
+  padding: 7px 10px;
 }
