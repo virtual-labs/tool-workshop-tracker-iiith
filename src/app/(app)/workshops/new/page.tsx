@@ -31,7 +31,6 @@ export default async function NewWorkshopPage() {
               reportLink: "",
               attendanceLink: "",
               photosLink: "",
-              letterLink: "",
             }}
             {...setup}
             documentsRequired={user.role !== "admin"}

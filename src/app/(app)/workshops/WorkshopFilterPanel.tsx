@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { currentUser } from "@/server/auth";
-import { listInstitutes } from "@/server/institutes";
 import { FilterForm } from "./FilterForm";
 import { isFiltered, parseFilters, type RawParams } from "./params";
 
 /*
  * The filters in the left sidebar. Deliberately quieter than the navigation
  * above it: small uppercase group headings, thin dividers, compact controls.
- * Status, mode and nodal centre apply as soon as they're chosen; search,
- * dates and numbers wait for "Apply".
+ * Status and mode apply as soon as they're chosen; dates and numbers wait
+ * for "Apply". Nodal centre and search sit in the Totals section on the page.
  */
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -44,9 +43,7 @@ function Option({
 export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
   const user = await currentUser();
   if (!user) return null;
-  const isAdmin = user.role === "admin";
   const f = parseFilters(raw);
-  const centres = isAdmin ? await listInstitutes(false) : [];
   const filtered = isFiltered(f);
   const small = "text-xs text-vl-muted";
 
@@ -68,43 +65,12 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
         <Option name="mode" value="onsite" current={f.mode ?? ""} label="Onsite" />
       </Group>
 
-      {isAdmin && (
-        <Group title="Nodal centre">
-          <select name="centre" defaultValue={f.centre ?? ""} aria-label="Nodal centre" data-autosubmit className="w-full">
-            <option value="">All nodal centres</option>
-            {centres.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.ncid ? ` (${c.ncid})` : ""}
-              </option>
-            ))}
-          </select>
-        </Group>
-      )}
-
-      <Group title="Search">
-        <input
-          type="search"
-          name="q"
-          defaultValue={f.q ?? ""}
-          maxLength={100}
-          aria-label="Search"
-          placeholder={isAdmin ? "No., centre, NCID or email" : "Workshop No. or email"}
-          className="w-full"
-        />
-        <p className="text-[11px] leading-snug text-vl-muted">
-          {isAdmin
-            ? "A workshop No. or NCID finds that one exactly; a name or email finds every workshop that includes it."
-            : "A workshop No. finds that one; an email finds the workshops that person added."}
-        </p>
-      </Group>
-
       <Group title="Date">
         <div className="flex gap-3">
           <Option instant={false} name="dateField" value="workshop" current={f.dateField} label="Workshop" />
           <Option instant={false} name="dateField" value="recorded" current={f.dateField} label="Recorded" />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="-mx-1 grid grid-cols-2 gap-1.5">
           <label className={`block ${small}`}>
             From
             <input type="date" name="from" defaultValue={f.from ?? ""} className="mt-0.5 w-full" />
@@ -134,6 +100,9 @@ export async function WorkshopFilterPanel({ raw }: { raw: RawParams }) {
         </div>
       </Group>
 
+      {/* Nodal centre and search live in the Totals section; keep them when these filters change. */}
+      {f.centre && <input type="hidden" name="centre" value={f.centre} />}
+      {f.q && <input type="hidden" name="q" value={f.q} />}
       {f.showArchived && <input type="hidden" name="archived" value="1" />}
       {f.sort !== "workshop" && <input type="hidden" name="sort" value={f.sort} />}
       {f.dir !== "desc" && <input type="hidden" name="dir" value={f.dir} />}

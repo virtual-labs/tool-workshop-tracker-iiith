@@ -1,3 +1,4 @@
+import { workshopCode } from "@/lib/workshop-id";
 import { currentUser } from "@/server/auth";
 import { exportWorkshops, type WorkshopListRow } from "@/server/workshops";
 import { parseFilters, rangeProblems } from "../params";
@@ -11,21 +12,21 @@ import { parseFilters, rangeProblems } from "../params";
 const STATUS = { scheduled: "Scheduled", due: "Results due", completed: "Completed" } as const;
 
 const COLUMNS: [string, (w: WorkshopListRow) => string | number | null][] = [
-  ["No.", (w) => Number(w.id)],
+  ["Workshop ID", (w) => workshopCode(w.id, w.status !== "completed")],
   ["Status", (w) => (w.archived ? "Archived" : STATUS[w.status])],
+  ["Workshop date", (w) => w.workshopDate],
   ["Nodal centre", (w) => w.centre],
   ["NCID", (w) => w.ncid],
   ["Mode", (w) => (w.mode ? (w.mode === "online" ? "Online" : "Onsite") : null)],
-  ["Workshop date", (w) => w.workshopDate],
-  ["Recorded date", (w) => w.recordedDate],
   ["Labs planned", (w) => w.labsPlanned],
   ["Usage recorded", (w) => w.usageRecorded],
   ["Participants", (w) => w.participants],
-  ["Attendance", (w) => w.attendanceLink],
+  ["Workshop attendance sheet", (w) => w.attendanceLink],
   ["Photographs / screenshot", (w) => w.photosLink],
-  ["Head-of-college letter", (w) => w.letterLink],
-  ["Report", (w) => w.reportLink],
-  ["Added by", (w) => w.recordedBy],
+  ["Workshop report", (w) => w.reportLink],
+  ["Recorded date", (w) => w.recordedDate],
+  ["Added by", (w) => w.recordedByName],
+  ["Added by (email)", (w) => w.recordedBy],
 ];
 
 /**

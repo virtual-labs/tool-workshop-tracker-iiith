@@ -73,10 +73,9 @@ export const workshopInput = z
     labsPlanned: optionalWhole("Labs planned", LIMITS.labsPlanned), // required only when recording results
     usageRecorded: optionalWhole("Usage recorded", LIMITS.usageRecorded),
     participants: optionalWhole("Participants", LIMITS.participants),
-    reportLink: link("report link"),
-    attendanceLink: link("attendance link"),
+    reportLink: link("workshop report link"),
+    attendanceLink: link("workshop attendance sheet link"),
     photosLink: link("photographs link"),
-    letterLink: link("letter link"),
   })
   .superRefine((v, ctx) => {
     const today = todayInIndia();
@@ -98,7 +97,7 @@ export const workshopInput = z
   // A plan never carries results or documents, even if the browser sent some.
   .transform((v) =>
     v.stage === "planned"
-      ? { ...v, usageRecorded: null, participants: null, reportLink: null, attendanceLink: null, photosLink: null, letterLink: null }
+      ? { ...v, usageRecorded: null, participants: null, reportLink: null, attendanceLink: null, photosLink: null }
       : v,
   );
 
@@ -109,7 +108,7 @@ export type WorkshopFormValues = Record<keyof z.input<typeof workshopInput>, str
 
 export const WORKSHOP_FIELDS = [
   "stage", "instituteId", "mode", "workshopDate", "labsPlanned", "usageRecorded",
-  "participants", "reportLink", "attendanceLink", "photosLink", "letterLink",
+  "participants", "reportLink", "attendanceLink", "photosLink",
 ] as const satisfies readonly (keyof WorkshopFormValues)[];
 
 export function readWorkshopForm(form: FormData): WorkshopFormValues {

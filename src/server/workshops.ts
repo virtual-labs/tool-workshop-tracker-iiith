@@ -1,6 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { db } from "./db";
+import { parseSearch } from "./search";
 import { todayInIndia, type WorkshopInput } from "./workshop-input";
 import type { Role } from "./users";
 
@@ -54,7 +55,8 @@ export interface WorkshopListRow {
   status: Status;
   ncid: number | null;
   centre: string;
-  recordedBy: string;
+  recordedBy: string; // email
+  recordedByName: string; // display name, or email if none
   recordedDate: string | null;
   workshopDate: string;
   labsPlanned: number | null;
@@ -62,7 +64,6 @@ export interface WorkshopListRow {
   participants: number | null;
   attendanceLink: string | null;
   photosLink: string | null;
-  letterLink: string | null;
   reportLink: string | null;
   mode: Mode | null; // null: added before modes were tracked
   archived: boolean;
@@ -114,8 +115,19 @@ function whereClause(sql: Sql, f: WorkshopFilters, viewer: Viewer, opts: { statu
     ${f.to ? sql`and ${dateCol} <= ${f.to}` : sql``}
     ${f.min !== null ? sql`and ${numCol[f.numField]} >= ${f.min}` : sql``}
     ${f.max !== null ? sql`and ${numCol[f.numField]} <= ${f.max}` : sql``}
-    ${f.q ? sql`and (w.id::text = ${f.q.trim()} or i.ncid::text = ${f.q.trim()} or i.name ilike ${like} or u.email ilike ${like})` : sql``}
+    ${f.q ? searchClause(sql, f.q, like as string) : sql``}
   `;
+}
+
+/** The search box: workshop ID, NCID, workshop date or month, centre name, or who added it (see search.ts). */
+function searchClause(sql: Sql, q: string, like: string) {
+  const p = parseSearch(q);
+  return sql`and (
+    i.name ilike ${like} or u.email ilike ${like} or coalesce(u.name, '') ilike ${like}
+    ${p.workshopId !== null ? sql`or w.id = ${p.workshopId}` : sql``}
+    ${p.ncid !== null ? sql`or i.ncid = ${p.ncid}` : sql``}
+    ${p.dateFrom ? sql`or w.workshop_date between ${p.dateFrom} and ${p.dateTo}` : sql``}
+  )`;
 }
 
 const FROM = (sql: Sql) => sql`
@@ -142,22 +154,23 @@ function orderBy(sql: Sql, f: WorkshopFilters) {
 type RowRecord = {
   id: string; status: Status; ncid: number | null; centre: string; email: string; recorded_date: string | null;
   workshop_date: string; labs_planned: number | null; usage_recorded: number | null; participants: number | null;
-  attendance_link: string | null; photos_link: string | null; letter_link: string | null; report_link: string | null;
+  attendance_link: string | null; photos_link: string | null; report_link: string | null; by_name: string;
   mode: Mode | null; archived: boolean;
 };
 
 const ROW_COLUMNS = (sql: Sql) => sql`
   w.id::text, ${statusExpr(sql)} as status, i.ncid, i.name as centre, u.email,
   w.recorded_date::text, w.workshop_date::text, w.labs_planned, w.usage_recorded, w.participants,
-  w.attendance_link, w.photos_link, w.letter_link, w.report_link, w.mode,
+  w.attendance_link, w.photos_link, w.report_link, w.mode, coalesce(nullif(u.name, ''), u.email) as by_name,
   (w.deleted_at is not null) as archived
 `;
 
 const toRow = (r: RowRecord): WorkshopListRow => ({
-  id: r.id, status: r.status, ncid: r.ncid, centre: r.centre, recordedBy: r.email, recordedDate: r.recorded_date,
+  id: r.id, status: r.status, ncid: r.ncid, centre: r.centre, recordedBy: r.email, recordedByName: r.by_name,
+  recordedDate: r.recorded_date,
   workshopDate: r.workshop_date, labsPlanned: r.labs_planned, usageRecorded: r.usage_recorded,
   participants: r.participants, attendanceLink: r.attendance_link, photosLink: r.photos_link,
-  letterLink: r.letter_link, reportLink: r.report_link, mode: r.mode, archived: r.archived,
+  reportLink: r.report_link, mode: r.mode, archived: r.archived,
 });
 
 export async function listWorkshops(f: WorkshopFilters, viewer: Viewer): Promise<WorkshopList> {
@@ -233,7 +246,6 @@ export interface WorkshopRecord {
   reportLink: string | null;
   attendanceLink: string | null;
   photosLink: string | null;
-  letterLink: string | null;
   archived: boolean;
 }
 
@@ -256,7 +268,7 @@ export async function getWorkshop(id: string, viewer: Viewer): Promise<WorkshopR
     id: r.id, status: r.status, instituteId: r.institute_id, centreName: r.centre, recordedBy: r.email,
     mode: r.mode, workshopDate: r.workshop_date, recordedDate: r.recorded_date, labsPlanned: r.labs_planned,
     usageRecorded: r.usage_recorded, participants: r.participants, reportLink: r.report_link,
-    attendanceLink: r.attendance_link, photosLink: r.photos_link, letterLink: r.letter_link, archived: r.archived,
+    attendanceLink: r.attendance_link, photosLink: r.photos_link, archived: r.archived,
   };
 }
 
@@ -276,11 +288,11 @@ export async function createWorkshop(input: WorkshopInput, viewer: Viewer & { id
   const recordedDate = input.stage === "completed" ? todayInIndia() : null;
   const [row] = await sql<{ id: string }[]>`
     insert into workshops (institute_id, mode, workshop_date, recorded_date, labs_planned, usage_recorded,
-                           participants, report_link, attendance_link, photos_link, letter_link,
+                           participants, report_link, attendance_link, photos_link,
                            created_by, updated_by)
     values (${centre}, ${input.mode}, ${input.workshopDate}, ${recordedDate}, ${input.labsPlanned},
             ${input.usageRecorded}, ${input.participants}, ${input.reportLink}, ${input.attendanceLink},
-            ${input.photosLink}, ${input.letterLink}, ${viewer.id}, ${viewer.id})
+            ${input.photosLink}, ${viewer.id}, ${viewer.id})
     returning id::text
   `;
   return { ok: true, id: row.id };
@@ -307,7 +319,7 @@ export async function updateWorkshop(id: string, input: WorkshopInput, viewer: V
         recorded_date = ${recordedDate}, labs_planned = ${input.labsPlanned},
         usage_recorded = ${input.usageRecorded}, participants = ${input.participants},
         report_link = ${input.reportLink}, attendance_link = ${input.attendanceLink},
-        photos_link = ${input.photosLink}, letter_link = ${input.letterLink},
+        photos_link = ${input.photosLink},
         updated_by = ${viewer.id}, updated_at = now()
       where w.id = ${id}
     `;

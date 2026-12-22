@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { workshopCode } from "@/lib/workshop-id";
 import { requireUser } from "@/server/auth";
 import { getWorkshop } from "@/server/workshops";
 import { updateWorkshopAction } from "../../actions";
@@ -29,7 +30,8 @@ export default async function EditWorkshopPage({
   const completed = w.status === "completed";
   // "Record results" on the list opens this page with ?record=1, pre-selecting that choice.
   const stage = completed || record === "1" ? "completed" : "planned";
-  const heading = completed ? `Edit workshop ${w.id}` : record === "1" ? `Record results: workshop ${w.id}` : `Edit plan: workshop ${w.id}`;
+  const code = workshopCode(w.id, !completed);
+  const heading = completed ? `Edit ${code}` : record === "1" ? `Record results: ${code}` : `Edit plan: ${code}`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -54,7 +56,6 @@ export default async function EditWorkshopPage({
               reportLink: w.reportLink ?? "",
               attendanceLink: w.attendanceLink ?? "",
               photosLink: w.photosLink ?? "",
-              letterLink: w.letterLink ?? "",
             }}
             {...setup}
             documentsRequired={user.role !== "admin"}
